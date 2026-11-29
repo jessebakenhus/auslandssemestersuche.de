@@ -25,20 +25,23 @@ npm run dev
 
 ## KI-Schritte einschalten
 
-Chat, PDF-Auswertung, Recherche und Kurssuche brauchen einen Anthropic-API-Schlüssel. Er gehört in die Datei `.env` (steht in `.gitignore`):
+Chat, PDF-Auswertung, Recherche und Kurssuche brauchen einen API-Schlüssel von OpenAI oder Anthropic. Er gehört in die Datei `.env` (steht in `.gitignore`), eine der beiden Zeilen reicht:
 
 ```
+OPENAI_API_KEY=dein-schlüssel
 ANTHROPIC_API_KEY=dein-schlüssel
 ```
 
-Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene Module. Mit Schlüssel kostet jede Anfrage Geld (Modell `claude-opus-5-5`, Websuche).
+Sind beide gesetzt, nimmt die App OpenAI. Das OpenAI-Modell lässt sich mit `OPENAI_MODEL` ändern (Standard `gpt-6.2-astra`).
+
+Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene Module. Mit Schlüssel kostet jede Anfrage Geld (Websuche, Modell `claude-opus-5-5` oder das OpenAI-Modell).
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
 | `server.js` | liefert die gebaute Seite (`dist/`) aus, prüft Eingaben, nimmt nur lokale Aufrufe an |
-| `ai.js` | die vier Claude-Aufrufe |
+| `ai.js` | die vier KI-Aufrufe, für Claude und OpenAI |
 | `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine, je Schritt eine Komponente |
 | `src/scripts/app.js` | Verhalten im Browser |
 | `src/lib/ranking.js` | Kosten und Ranking |

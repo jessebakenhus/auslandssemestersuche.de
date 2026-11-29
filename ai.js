@@ -1,5 +1,7 @@
-// Alle Claude-Aufrufe: freier Chat, Modulhandbuch, Recherche, Learning Agreement.
+// Alle KI-Aufrufe: freier Chat, Modulhandbuch, Recherche, Learning Agreement.
+// Läuft mit Claude (Anthropic) oder OpenAI, je nachdem welcher Client übergeben wird.
 const MODEL = "claude-opus-5-5";
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6.2-astra";
 
 export class AiError extends Error {}
 
@@ -11,7 +13,45 @@ const obj = (properties, required = Object.keys(properties)) => ({
   type: "object", properties, required, additionalProperties: false,
 });
 
-async function run(client, { system, content, messages, schema, search = 0 }) {
+const run = (client, options) => (client.responses ? runOpenAI(client, options) : runClaude(client, options));
+
+// Inhalte im Claude-Format (Text, PDF-Dokument) für die OpenAI Responses API umschreiben.
+const toOpenAI = (content) => typeof content === "string" ? content : content.map((part) =>
+  part.type === "document"
+    ? { type: "input_file", filename: "modulhandbuch.pdf", file_data: `data:application/pdf;base64,${part.source.data}` }
+    : { type: "input_text", text: part.text });
+
+function parse(text, schema) {
+  if (!schema) return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new AiError("Die Antwort der KI ließ sich nicht lesen.");
+  }
+}
+
+async function runOpenAI(client, { system, content, messages, schema, search = 0 }) {
+  // shortcut: keine Obergrenze für Suchanfragen wie max_uses bei Claude; bei hohen Kosten max_tool_calls setzen.
+  const response = await client.responses.create({
+    model: OPENAI_MODEL,
+    instructions: system,
+    input: messages ?? [{ role: "user", content: toOpenAI(content) }],
+    reasoning: { effort: "medium" },
+    ...(search && { tools: [{ type: "web_search" }] }),
+    // strict: false, weil die Schemas optionale Felder haben; das Ergebnis wird danach ohnehin geprüft.
+    ...(schema && { text: { format: { type: "json_schema", name: "antwort", schema, strict: false } } }),
+  });
+  const items = response.output ?? [];
+  const parts = items.filter((i) => i.type === "message").flatMap((i) => i.content ?? []);
+  if (parts.some((p) => p.type === "refusal")) throw new AiError("Die Anfrage wurde von der KI abgelehnt.");
+  if (response.status !== "completed") throw new AiError("Die Antwort der KI war unvollständig.");
+  if (search && !items.some((i) => i.type === "web_search_call" && i.status === "completed")) {
+    throw new AiError("Die Websuche hat keine Ergebnisse geliefert.");
+  }
+  return parse(parts.filter((p) => p.type === "output_text").map((p) => p.text).join(""), schema);
+}
+
+async function runClaude(client, { system, content, messages, schema, search = 0 }) {
   const history = messages ? [...messages] : [{ role: "user", content }];
   const blocks = [];
   // Websuche kann pausieren (pause_turn), dann wird derselbe Verlauf fortgesetzt.
@@ -42,12 +82,7 @@ async function run(client, { system, content, messages, schema, search = 0 }) {
     // Nach einem Modellwechsel zählt nur der Text ab dem letzten "fallback"-Block.
     const start = blocks.findLastIndex((b) => b.type === "fallback") + 1;
     const text = blocks.slice(start).filter((b) => b.type === "text").map((b) => b.text).join("");
-    if (!schema) return text;
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new AiError("Die Antwort der KI ließ sich nicht lesen.");
-    }
+    return parse(text, schema);
   }
   throw new AiError("Die Recherche hat zu lange gedauert.");
 }

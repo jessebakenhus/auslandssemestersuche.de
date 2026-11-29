@@ -98,6 +98,26 @@ test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
   assert.ok(!calls[2].tools && calls[2].output_config.format);
 });
 
+test("OpenAI: Recherche mit Websuche, PDF als input_file", async (t) => {
+  const calls = [];
+  const antworten = [
+    { status: "completed", output: [{ type: "web_search_call", status: "completed" }, { type: "message", content: [{ type: "output_text", text: "Notizen" }] }] },
+    { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: '{"hochschulen":[]}' }] }] },
+    { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: '{"module":[]}' }] }] },
+    { status: "completed", output: [{ type: "message", content: [{ type: "refusal", refusal: "nein" }] }] },
+  ];
+  const client = { responses: { create: async (params) => { calls.push(structuredClone(params)); return antworten.shift(); } } };
+  const { post } = await start(t, { client });
+  assert.deepEqual(await (await post("/api/research", { profile: {}, modules: [] })).json(), { hochschulen: [] });
+  assert.deepEqual(calls[0].tools, [{ type: "web_search" }]);
+  assert.ok(!calls[0].text && calls[1].text.format.type === "json_schema" && !calls[1].tools);
+  assert.equal(calls[1].input[0].content, "Notizen");
+  assert.equal((await post("/api/modules", { pdf: "JVBERi0x" })).status, 200);
+  assert.equal(calls[2].input[0].content[0].file_data, "data:application/pdf;base64,JVBERi0x");
+  const chat = { profile: {}, messages: [{ role: "user", content: "Hallo" }] };
+  assert.equal((await post("/api/chat", chat)).status, 502, "Ablehnung wird gemeldet");
+});
+
 test("Fehlerfälle: keine Suche, Ablehnung, falsche Eingaben", async (t) => {
   const { client, calls } = fake(say("aus dem Gedächtnis"), say("", "refusal"), say("kein JSON"));
   const { post } = await start(t, { client });

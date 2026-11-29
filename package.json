@@ -20,7 +20,8 @@
   "private": true,
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "openai": "^7.65.0"
   },
   "engines": {
     "node": ">=24.2"

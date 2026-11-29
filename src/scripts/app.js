@@ -113,14 +113,14 @@ $$("[data-modus]").forEach((knopf) => knopf.addEventListener("click", () => {
 
 function zeigeChat() {
   $("#verlauf").replaceChildren(...state.chat.map((m) =>
-    el("li", {}, el("strong", { textContent: m.role === "user" ? "Du" : "Claude" }), el("p", { textContent: m.content }))));
+    el("li", {}, el("strong", { textContent: m.role === "user" ? "Du" : "KI" }), el("p", { textContent: m.content }))));
 }
 $("#chatform").addEventListener("submit", (e) => {
   e.preventDefault();
   const feld = $("#eingabe");
   const text = feld.value.trim();
   if (!text) return;
-  mitStatus($("#chatform button"), $("#chatform .status"), "Claude antwortet …", async () => {
+  mitStatus($("#chatform button"), $("#chatform .status"), "Die KI antwortet …", async () => {
     // Nur die letzten Nachrichten senden; der Verlauf beginnt immer mit einer eigenen.
     const messages = [...state.chat.slice(-30), { role: "user", content: text }];
     while (messages[0].role !== "user") messages.shift();
@@ -352,7 +352,7 @@ function oeffneVorschau(uni) {
 }
 $("#v-suchen").addEventListener("click", () => {
   const uni = vorschauUni;
-  mitStatus($("#v-suchen"), $("#v-status"), "Claude durchsucht das Kursangebot. Das dauert ein paar Minuten …", async () => {
+  mitStatus($("#v-suchen"), $("#v-status"), "Die KI durchsucht das Kursangebot. Das dauert ein paar Minuten …", async () => {
     state.agreements[uni.name] = await api("/api/agreement", { profile: state.profil, modules: state.module.filter((m) => m.gewaehlt), uni });
     speichern();
     if (vorschauUni === uni) zeigeVorschau();

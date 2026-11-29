@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import * as ai from "./ai.js";
 
 const DIST = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -80,9 +81,11 @@ async function readJson(req, limit) {
 function describe(error) {
   if (error instanceof BadRequest) return [400, error.message];
   if (error instanceof ai.AiError) return [502, error.message];
-  if (error instanceof Anthropic.AuthenticationError) return [502, "Der API-Schlüssel ist ungültig."];
-  if (error instanceof Anthropic.RateLimitError) return [429, "Zu viele Anfragen. Bitte warte kurz."];
-  if (error instanceof Anthropic.APIError) return [502, `Die KI-Schnittstelle meldet einen Fehler (${error.status ?? "keine Verbindung"}).`];
+  for (const sdk of [Anthropic, OpenAI]) {
+    if (error instanceof sdk.AuthenticationError) return [502, "Der API-Schlüssel ist ungültig."];
+    if (error instanceof sdk.RateLimitError) return [429, "Zu viele Anfragen. Bitte warte kurz."];
+    if (error instanceof sdk.APIError) return [502, `Die KI-Schnittstelle meldet einen Fehler (${error.status ?? "keine Verbindung"}).`];
+  }
   return [500, "Unerwarteter Fehler im Server."];
 }
 
@@ -112,7 +115,7 @@ export function createServer({ client } = {}) {
       }
       if (req.method === "POST" && Object.hasOwn(ROUTES, path)) {
         if (!req.headers["content-type"]?.startsWith("application/json")) return send(415, { fehler: "JSON erwartet." });
-        if (!client) return send(503, { fehler: "KI ist nicht eingerichtet: ANTHROPIC_API_KEY fehlt." });
+        if (!client) return send(503, { fehler: "KI ist nicht eingerichtet: OPENAI_API_KEY oder ANTHROPIC_API_KEY fehlt." });
         const body = await readJson(req, path === "/api/modules" ? 30 * MB : MB);
         // shortcut: eine lange Anfrage ohne Zwischenstand; ab etwa 5 Minuten Laufzeit auf Job + Abfrage umstellen.
         return send(200, await ROUTES[path](client, body));
@@ -128,9 +131,11 @@ export function createServer({ client } = {}) {
 
 if (import.meta.main) {
   // shortcut: nur Zugangsdaten aus der Umgebung; für Profile aus `ant auth login` hier erweitern.
-  const client = process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? new Anthropic() : undefined;
+  // OpenAI hat Vorrang, wenn beide Schlüssel gesetzt sind.
+  const [client, anbieter] = process.env.OPENAI_API_KEY ? [new OpenAI(), "OpenAI"]
+    : process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? [new Anthropic(), "Claude"] : [];
   const port = Number(process.env.PORT) || 3210;
   createServer({ client }).listen(port, "127.0.0.1", () => {
-    console.log(`http://localhost:${port}  (KI ${client ? "an" : "aus, ANTHROPIC_API_KEY fehlt"})`);
+    console.log(`http://localhost:${port}  (KI ${client ? `an: ${anbieter}` : "aus, OPENAI_API_KEY oder ANTHROPIC_API_KEY fehlt"})`);
   });
 }
