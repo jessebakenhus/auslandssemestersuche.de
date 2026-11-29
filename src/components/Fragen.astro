@@ -1,0 +1,93 @@
+---
+import Auswahl from "./Auswahl.astro";
+import KiAus from "./KiAus.astro";
+
+const sprachen = ["Englisch", "Deutsch", "Spanisch", "Französisch"].map((s) => [s, s]);
+const regionen = [["Europa", "Europa"], ["Nordamerika", "Nordamerika"], ["Ozeanien", "Australien und Neuseeland"], ["Asien", "Asien und Naher Osten"]];
+const ziele = [
+  ["kosten", "Niedrige Kosten"],
+  ["renommee", "Bekannte, hoch gerankte Hochschule"],
+  ["fach", "Kurse, die zu meinem Studium passen"],
+  ["standort", "Standort und Lebensgefühl"],
+  ["sprache", "Kein aufwendiger Sprachtest"],
+];
+---
+
+<section data-schritt="1" aria-labelledby="h-fragen">
+  <h2 id="h-fragen" tabindex="-1">Deine Zahlen und Ziele</h2>
+  <div class="umschalter" role="group" aria-label="Eingabeart">
+    <button type="button" data-modus="fragen" aria-pressed="true">Fragen zum Auswählen</button>
+    <button type="button" data-modus="chat" aria-pressed="false">Freier Chat</button>
+  </div>
+
+  <div id="chat" hidden>
+    <p class="neben">Erzähl frei, was du vorhast. Deine Angaben landen auch in den Fragen. Chat und Profil gehen dafür an den KI-Dienst (OpenAI oder Anthropic).</p>
+    <ol id="verlauf" aria-live="polite"></ol>
+    <KiAus />
+    <form id="chatform">
+      <label for="eingabe">Deine Nachricht</label>
+      <textarea id="eingabe" rows="3" maxlength="4000" required></textarea>
+      <button class="haupt" data-ki>Senden</button>
+      <span class="status" role="status"></span>
+    </form>
+  </div>
+
+  <form id="profil">
+    <fieldset>
+      <legend>Dein Studium</legend>
+      <div class="felder">
+        <label>Heimathochschule <input name="hochschule" autocomplete="organization"></label>
+        <label>Studiengang <input name="studiengang"></label>
+        <label>Abschluss
+          <select name="abschluss"><option>Bachelor</option><option>Master</option></select>
+        </label>
+        <label>Semester im Ausland
+          <select name="semester"><option>Wintersemester</option><option>Sommersemester</option></select>
+        </label>
+        <label class="kurz">Jahr <input name="jahr" type="number" min="2026" max="2035"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Geld</legend>
+      <div class="felder">
+        <label class="breit kurz">Wie viel kannst du für das Semester selbst zahlen, mit Leben und Flug? (Euro)
+          <input name="budget" type="number" min="0" step="100" inputmode="numeric">
+        </label>
+        <label>Anspruch auf Auslands-BAföG
+          <select name="bafoeg"><option value="unsicher">Weiß ich nicht</option><option value="ja">Ja</option><option value="nein">Nein</option></select>
+        </label>
+        <label class="wahl breit"><input type="checkbox" name="promos"> PROMOS-Stipendium einrechnen (nicht sicher, Bewerbung nötig)</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sprache</legend>
+      <div class="felder">
+        <label>Dein bester Englischnachweis
+          <select name="zertifikat"><option value="keins">Noch keiner</option><option value="abitur">Abiturnote</option><option value="b2">B2</option><option value="c1">C1</option><option value="ielts">IELTS oder TOEFL</option></select>
+        </label>
+        <Auswahl name="sprachen" frage="In welchen Sprachen willst du studieren?" optionen={sprachen} />
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Wohin und wie</legend>
+      <div class="felder">
+        <Auswahl name="regionen" frage="Welche Regionen kommen infrage? Ohne Auswahl zählen alle." optionen={regionen} />
+        <label>Weg
+          <select name="weg"><option value="beides">Partnerhochschule oder Free Mover</option><option value="Partner">Nur Partnerhochschule</option><option value="Free Mover">Nur Free Mover</option></select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Deine Ziele</legend>
+      <div class="felder">
+        <Auswahl name="ziele" frage="Was ist dir besonders wichtig?" optionen={ziele} />
+        <label class="breit">Was willst du konkret erreichen? <textarea name="wunsch" rows="3" maxlength="1000"></textarea></label>
+      </div>
+    </fieldset>
+  </form>
+  <button type="button" class="haupt" data-ziel="2">Weiter zum Modulhandbuch</button>
+</section>

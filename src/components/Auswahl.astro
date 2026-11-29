@@ -1,0 +1,9 @@
+---
+// Frage mit mehreren Häkchen; optionen als [Wert, Beschriftung].
+const { name, frage, optionen } = Astro.props;
+---
+
+<div class="gruppe breit">
+  <p>{frage}</p>
+  {optionen.map(([wert, text]) => <label class="wahl"><input type="checkbox" name={name} value={wert}> {text}</label>)}
+</div>

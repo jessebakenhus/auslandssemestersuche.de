@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf B Atlas</title>
+<style>
+:root { --papier: #f3efe5; --flaeche: #ebe5d7; --text: #23201b; --neben: #645d53; --linie: #d6cdbb; --hoehe: #d3c8b1; --akzent: #1f5f73; --foerd: #c9bea6; --rot: #9b2c22; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papier); color: var(--text); font: 400 16px/1.55 "Avenir Next", Avenir, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+.innen { max-width: 1040px; margin: 0 auto; padding: 0 32px; }
+.serif, h1, h2, .name, .nr { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+header { padding-top: 32px; }
+.blatt { position: relative; overflow: hidden; border: 3px double var(--text); padding: 32px 32px 24px; background: var(--papier); }
+.hoehen { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--hoehe); stroke-width: 1; }
+.hoehen .index { stroke-width: 2; }
+.blatt > :not(svg) { position: relative; }
+h1 { margin: 0; font-size: 52px; line-height: 1.05; font-weight: 600; }
+.blatt p { margin: 8px 0 0; max-width: 32ch; font-size: 18px; }
+dl { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 24px 0 0; font-size: 14px; }
+dl div { display: flex; gap: 8px; padding: 2px 8px; background: var(--papier); }
+dt { color: var(--neben); }
+dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.schritte { list-style: none; display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.schritte button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--neben); cursor: pointer; }
+.schritte b { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid currentColor; font-weight: 600; font-size: 13px; }
+.schritte [aria-current] { color: var(--text); font-weight: 600; }
+.schritte [aria-current] b { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+h2 { font-size: 24px; font-weight: 600; margin: 0; }
+.gewichte { display: grid; gap: 12px; margin-top: 32px; }
+.regler-reihe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 24px; }
+.regler { display: grid; grid-template-columns: 1fr 2ch; gap: 0 8px; align-items: center; font-size: 14px; }
+.regler span { grid-column: 1 / -1; color: var(--neben); }
+.regler input { width: 100%; min-height: 32px; margin: 0; accent-color: var(--akzent); }
+.regler output { font-weight: 600; text-align: right; }
+.kopfzeile { display: grid; grid-template-columns: 1fr auto; gap: 16px 32px; align-items: end; margin-top: 40px; padding-bottom: 12px; border-bottom: 2px solid var(--text); }
+.legende { display: grid; grid-template-columns: auto auto; gap: 4px 24px; margin: 0; padding: 8px 12px; border: 1px solid var(--text); font-size: 13px; }
+.legende span { display: inline-flex; align-items: center; gap: 8px; }
+.legende i { display: inline-block; width: 20px; height: 8px; }
+.legende .strich { width: 2px; height: 14px; background: var(--text); }
+.legende i.zeichen { width: 10px; height: 10px; }
+.zeichen { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--text); }
+.zeichen.partner { background: var(--text); }
+ol.register { list-style: none; margin: 0; padding: 0; }
+.eintrag { display: grid; grid-template-columns: 48px minmax(0, 1fr) 208px; gap: 0 24px; padding: 16px 0; border-bottom: 1px solid var(--linie); }
+.nr { font-size: 30px; line-height: 1; font-weight: 600; color: var(--neben); }
+.zeile { display: flex; align-items: baseline; gap: 8px; }
+.zeile .zeichen { align-self: center; }
+.name { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.punkte { flex: 1 1 24px; min-width: 24px; border-bottom: 2px dotted var(--neben); opacity: .55; }
+.zahlt { font-size: 22px; font-weight: 600; color: var(--akzent); white-space: nowrap; }
+.unter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: 14px; color: var(--neben); }
+.ueber { color: var(--rot); }
+.balken { position: relative; display: flex; height: 8px; margin: 8px 0 4px; background: var(--flaeche); }
+.anteil { background: var(--akzent); }
+.foerd { background: var(--foerd); }
+.marke { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; background: var(--text); }
+.mehr { font-size: 14px; color: var(--neben); }
+.pass { display: flex; align-items: baseline; gap: 6px; color: var(--text); }
+.pass strong { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 26px; line-height: 1.1; }
+.mehr p { margin: 4px 0 8px; }
+.vorschau { min-height: 44px; padding: 0 16px; border: 1px solid var(--text); background: transparent; cursor: pointer; }
+.vorschau:hover { background: var(--text); color: var(--papier); }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+footer { margin: 24px 0 64px; font-size: 14px; color: var(--neben); }
+@media (max-width: 720px) {
+  .innen { padding: 0 16px; }
+  header { padding-top: 16px; }
+  .blatt { padding: 24px 16px 16px; }
+  h1 { font-size: 36px; }
+  .kopfzeile { grid-template-columns: 1fr; }
+  .regler-reihe { grid-template-columns: 1fr 1fr; }
+  .eintrag { grid-template-columns: 32px minmax(0, 1fr); gap: 8px 12px; }
+  .mehr { grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: end; }
+  .mehr .pass { grid-column: 1 / -1; }
+  .nr { font-size: 24px; }
+  .name { font-size: 18px; }
+  .zeile { flex-wrap: wrap; }
+  .punkte { display: none; }
+  .zeile .zahlt { flex-basis: 100%; }
+}</style>
+</head>
+<body>
+<header class="innen">
+  <div class="blatt">
+    <svg class="hoehen" viewBox="0 0 600 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M493.2 132.0L493.4 133.2L493.3 134.3L492.8 135.4L492.0 136.5L491.1 137.4L489.9 138.3L488.7 139.2L487.5 139.9L486.3 140.6L485.1 141.3L484.0 141.9L482.8 142.5L481.7 143.1L480.5 143.7L479.2 144.2L477.9 144.6L476.5 144.9L475.1 145.1L473.7 145.2L472.3 145.2L470.9 145.1L469.6 144.9L468.3 144.8L467.0 144.6L465.8 144.6L464.5 144.6L463.2 144.7L461.8 144.9L460.3 145.2L458.6 145.5L456.8 145.8L454.9 146.0L452.9 146.0L451.0 145.9L449.1 145.6L447.4 145.0L446.0 144.3L445.0 143.3L444.2 142.1L443.9 140.9L443.9 139.6L444.3 138.3L444.9 137.0L445.6 135.8L446.4 134.7L447.1 133.7L447.8 132.8L448.2 132.0L448.5 131.2L448.7 130.4L448.7 129.6L448.6 128.7L448.4 127.8L448.4 126.9L448.4 125.9L448.6 124.9L448.9 123.9L449.4 123.0L450.1 122.1L451.0 121.3L452.0 120.6L453.1 119.9L454.2 119.2L455.4 118.6L456.6 118.0L457.9 117.4L459.3 116.8L460.6 116.2L462.1 115.6L463.7 115.2L465.3 114.8L467.0 114.6L468.7 114.6L470.4 114.8L472.0 115.3L473.5 115.9L474.8 116.8L475.8 117.8L476.7 118.9L477.4 120.0L477.9 121.1L478.4 122.1L478.8 123.0L479.3 123.8L479.9 124.5L480.7 125.0L481.7 125.5L482.9 125.9L484.3 126.3L485.9 126.8L487.5 127.4L489.1 128.1L490.5 128.9L491.7 129.8L492.7 130.9Z"/><path d="M516.5 134.0L516.9 136.3L516.6 138.6L515.6 140.8L514.1 142.9L512.1 144.9L509.9 146.7L507.5 148.3L505.1 149.8L502.6 151.2L500.3 152.6L497.9 153.8L495.6 155.1L493.3 156.3L490.9 157.4L488.4 158.4L485.8 159.2L483.1 159.8L480.3 160.2L477.4 160.4L474.6 160.3L471.8 160.1L469.1 159.8L466.5 159.5L464.0 159.3L461.5 159.1L459.0 159.2L456.4 159.4L453.6 159.8L450.6 160.4L447.2 161.0L443.6 161.5L439.8 161.9L435.9 162.1L432.0 161.8L428.2 161.2L424.9 160.1L422.1 158.5L419.9 156.6L418.5 154.3L417.8 151.8L417.9 149.2L418.6 146.5L419.7 144.0L421.2 141.6L422.7 139.5L424.2 137.5L425.5 135.7L426.5 134.0L427.1 132.4L427.3 130.8L427.3 129.1L427.1 127.4L426.9 125.6L426.7 123.7L426.8 121.8L427.1 119.8L427.8 117.9L428.9 116.0L430.3 114.3L432.0 112.7L434.0 111.2L436.1 109.8L438.4 108.5L440.8 107.2L443.3 106.0L445.8 104.8L448.5 103.6L451.3 102.4L454.2 101.3L457.4 100.4L460.6 99.7L464.0 99.3L467.4 99.3L470.8 99.7L474.0 100.5L476.9 101.9L479.5 103.5L481.7 105.5L483.4 107.7L484.8 110.0L485.9 112.2L486.8 114.2L487.6 116.1L488.5 117.6L489.7 119.0L491.3 120.0L493.3 120.9L495.8 121.8L498.6 122.6L501.7 123.6L505.0 124.7L508.1 126.1L511.0 127.8L513.5 129.7L515.3 131.8Z"/><path d="M539.7 136.0L540.3 139.5L539.9 142.9L538.4 146.3L536.1 149.4L533.2 152.3L529.8 155.0L526.2 157.5L522.6 159.7L519.0 161.8L515.4 163.8L511.9 165.8L508.5 167.6L505.0 169.4L501.4 171.1L497.6 172.6L493.7 173.8L489.6 174.7L485.4 175.3L481.2 175.6L476.9 175.5L472.7 175.2L468.7 174.8L464.8 174.3L461.0 173.9L457.3 173.7L453.5 173.7L449.6 174.1L445.4 174.7L440.9 175.5L435.9 176.4L430.5 177.3L424.7 177.9L418.8 178.1L412.9 177.8L407.4 176.8L402.3 175.1L398.1 172.8L394.9 169.8L392.7 166.4L391.7 162.7L391.8 158.7L392.9 154.8L394.6 151.0L396.8 147.5L399.1 144.2L401.4 141.2L403.3 138.5L404.7 136.0L405.6 133.6L406.0 131.2L406.0 128.7L405.7 126.1L405.3 123.4L405.1 120.6L405.2 117.6L405.7 114.7L406.7 111.8L408.3 109.0L410.4 106.4L413.0 104.0L416.0 101.8L419.2 99.7L422.6 97.7L426.2 95.9L429.9 94.0L433.8 92.2L437.8 90.4L441.9 88.6L446.4 86.9L451.0 85.5L455.9 84.5L461.0 83.9L466.1 83.9L471.2 84.5L476.0 85.8L480.4 87.8L484.3 90.3L487.5 93.3L490.2 96.6L492.2 99.9L493.8 103.3L495.1 106.4L496.4 109.1L497.8 111.5L499.6 113.4L502.0 115.0L505.0 116.4L508.7 117.7L512.9 118.9L517.6 120.4L522.4 122.1L527.2 124.2L531.5 126.6L535.2 129.5L538.0 132.6Z"/><path d="M562.9 138.0L563.8 142.6L563.1 147.2L561.2 151.7L558.1 155.9L554.2 159.8L549.8 163.3L545.0 166.6L540.1 169.6L535.3 172.4L530.5 175.1L525.9 177.7L521.3 180.2L516.6 182.6L511.8 184.8L506.9 186.8L501.6 188.4L496.2 189.6L490.6 190.4L484.9 190.8L479.2 190.7L473.6 190.3L468.2 189.7L463.0 189.1L458.0 188.5L453.1 188.2L448.1 188.3L442.8 188.8L437.3 189.6L431.2 190.7L424.5 191.9L417.3 193.0L409.6 193.9L401.8 194.1L393.9 193.7L386.5 192.4L379.8 190.1L374.1 187.0L369.8 183.1L367.0 178.5L365.7 173.5L365.8 168.3L367.2 163.1L369.5 158.0L372.4 153.3L375.5 148.9L378.5 145.0L381.0 141.4L382.9 138.0L384.2 134.8L384.7 131.6L384.7 128.3L384.3 124.8L383.8 121.2L383.5 117.4L383.6 113.5L384.2 109.6L385.6 105.8L387.7 102.0L390.5 98.6L394.0 95.3L397.9 92.3L402.3 89.6L406.9 87.0L411.6 84.5L416.6 82.0L421.7 79.6L427.0 77.1L432.6 74.8L438.5 72.6L444.7 70.7L451.2 69.3L458.0 68.5L464.8 68.5L471.6 69.4L478.0 71.1L483.8 73.7L489.0 77.1L493.4 81.1L496.9 85.4L499.6 89.9L501.8 94.3L503.5 98.5L505.2 102.1L507.1 105.3L509.5 107.9L512.6 110.1L516.6 111.9L521.5 113.5L527.2 115.2L533.5 117.2L539.9 119.5L546.2 122.2L552.0 125.5L556.9 129.3L560.6 133.5Z"/><path d="M586.2 140.0L587.2 145.8L586.4 151.5L584.0 157.1L580.2 162.4L575.3 167.2L569.7 171.7L563.7 175.8L557.6 179.5L551.6 183.0L545.7 186.4L539.8 189.6L534.1 192.7L528.3 195.7L522.3 198.5L516.1 200.9L509.6 203.0L502.7 204.5L495.7 205.5L488.6 206.0L481.5 205.9L474.5 205.4L467.8 204.6L461.3 203.8L455.0 203.2L448.8 202.8L442.6 202.9L436.1 203.5L429.1 204.5L421.4 205.9L413.1 207.4L404.1 208.8L394.5 209.8L384.7 210.2L374.9 209.6L365.6 208.0L357.2 205.2L350.2 201.3L344.8 196.4L341.2 190.7L339.6 184.4L339.7 177.9L341.4 171.4L344.3 165.0L348.0 159.1L351.9 153.7L355.6 148.7L358.8 144.2L361.2 140.0L362.7 136.0L363.4 132.0L363.3 127.8L362.8 123.5L362.2 119.0L361.8 114.3L361.9 109.4L362.8 104.5L364.5 99.7L367.2 95.1L370.7 90.7L375.0 86.7L379.9 82.9L385.3 79.5L391.1 76.2L397.1 73.1L403.2 70.0L409.6 67.0L416.3 63.9L423.2 61.0L430.6 58.2L438.4 55.9L446.6 54.1L455.0 53.2L463.5 53.1L471.9 54.2L480.0 56.4L487.3 59.6L493.8 63.9L499.2 68.8L503.6 74.3L507.0 79.9L509.7 85.4L511.9 90.6L514.0 95.2L516.3 99.1L519.3 102.4L523.3 105.1L528.3 107.3L534.4 109.4L541.5 111.6L549.3 114.0L557.4 116.8L565.3 120.3L572.5 124.4L578.7 129.1L583.3 134.4Z" class="index"/><path d="M609.4 142.0L610.7 148.9L609.7 155.8L606.8 162.5L602.2 168.8L596.4 174.7L589.7 180.0L582.5 184.9L575.2 189.4L567.9 193.6L560.8 197.7L553.8 201.5L546.9 205.3L539.9 208.9L532.8 212.2L525.3 215.1L517.5 217.6L509.3 219.5L500.9 220.6L492.3 221.2L483.8 221.0L475.4 220.4L467.3 219.5L459.5 218.6L452.0 217.8L444.6 217.4L437.1 217.5L429.3 218.2L420.9 219.4L411.7 221.1L401.7 222.9L390.9 224.6L379.4 225.8L367.6 226.2L355.9 225.5L344.7 223.5L334.7 220.2L326.2 215.5L319.7 209.7L315.5 202.8L313.5 195.3L313.7 187.5L315.7 179.6L319.2 172.1L323.6 164.9L328.2 158.4L332.7 152.5L336.5 147.0L339.4 142.0L341.2 137.2L342.0 132.3L342.0 127.4L341.4 122.2L340.7 116.8L340.2 111.1L340.3 105.3L341.3 99.4L343.4 93.6L346.6 88.1L350.8 82.8L356.0 78.0L361.9 73.5L368.4 69.4L375.3 65.5L382.5 61.7L389.9 58.0L397.5 54.3L405.5 50.7L413.9 47.2L422.7 43.9L432.1 41.1L441.9 39.0L452.0 37.8L462.2 37.8L472.3 39.0L481.9 41.6L490.8 45.6L498.5 50.6L505.1 56.6L510.3 63.1L514.4 69.9L517.6 76.5L520.3 82.7L522.7 88.2L525.6 92.9L529.2 96.9L533.9 100.1L540.0 102.8L547.3 105.3L555.8 107.9L565.2 110.7L574.9 114.2L584.4 118.4L593.1 123.3L600.4 129.0L606.0 135.3Z"/><path d="M632.7 144.0L634.1 152.1L633.0 160.1L629.6 167.9L624.2 175.3L617.4 182.1L609.6 188.3L601.2 194.1L592.7 199.3L584.2 204.2L575.9 208.9L567.8 213.4L559.7 217.8L551.6 222.0L543.2 225.9L534.5 229.3L525.4 232.2L515.8 234.4L506.0 235.8L496.0 236.3L486.1 236.2L476.3 235.5L466.9 234.5L457.8 233.3L449.0 232.4L440.4 231.9L431.6 232.1L422.5 232.9L412.7 234.3L402.0 236.3L390.4 238.4L377.7 240.3L364.4 241.7L350.6 242.2L336.9 241.4L323.8 239.1L312.1 235.3L302.2 229.8L294.7 222.9L289.7 215.0L287.4 206.2L287.6 197.1L290.0 187.9L294.1 179.1L299.2 170.8L304.6 163.1L309.8 156.2L314.3 149.9L317.7 144.0L319.8 138.4L320.7 132.7L320.6 127.0L320.0 121.0L319.1 114.6L318.6 108.0L318.7 101.2L319.9 94.3L322.3 87.6L326.0 81.1L331.0 75.0L337.0 69.3L343.9 64.1L351.5 59.3L359.5 54.7L367.9 50.3L376.5 46.0L385.5 41.7L394.8 37.5L404.5 33.4L414.8 29.5L425.7 26.3L437.2 23.8L449.0 22.4L461.0 22.4L472.7 23.9L483.9 26.9L494.2 31.5L503.3 37.4L510.9 44.4L517.1 52.0L521.9 59.9L525.6 67.6L528.6 74.8L531.5 81.3L534.9 86.8L539.1 91.3L544.6 95.1L551.6 98.3L560.2 101.2L570.1 104.2L581.1 107.5L592.4 111.6L603.4 116.4L613.6 122.2L622.1 128.8L628.6 136.2Z"/><path d="M655.9 146.0L657.5 155.2L656.3 164.5L652.4 173.4L646.3 181.8L638.5 189.6L629.5 196.7L620.0 203.2L610.2 209.2L600.5 214.8L591.1 220.2L581.8 225.4L572.5 230.4L563.3 235.1L553.7 239.6L543.7 243.5L533.3 246.8L522.4 249.3L511.2 250.9L499.7 251.5L488.4 251.4L477.2 250.6L466.4 249.4L456.0 248.1L446.0 247.0L436.1 246.5L426.1 246.6L415.7 247.6L404.5 249.2L392.3 251.4L379.0 253.9L364.6 256.1L349.3 257.7L333.5 258.2L317.8 257.3L303.0 254.7L289.6 250.3L278.3 244.1L269.6 236.2L264.0 227.1L261.3 217.1L261.6 206.6L264.3 196.2L268.9 186.1L274.8 176.6L281.0 167.9L286.9 160.0L292.0 152.7L295.9 146.0L298.3 139.5L299.4 133.1L299.3 126.5L298.5 119.7L297.6 112.4L296.9 104.8L297.1 97.1L298.5 89.2L301.2 81.5L305.4 74.1L311.1 67.1L318.0 60.7L325.9 54.7L334.5 49.2L343.7 44.0L353.3 38.9L363.2 34.0L373.4 29.1L384.0 24.3L395.2 19.6L407.0 15.2L419.4 11.4L432.5 8.6L446.0 7.0L459.7 7.0L473.1 8.7L485.9 12.2L497.7 17.4L508.0 24.2L516.8 32.1L523.8 40.8L529.3 49.9L533.5 58.7L537.0 66.9L540.3 74.3L544.1 80.6L548.9 85.8L555.2 90.1L563.3 93.8L573.1 97.1L584.5 100.5L596.9 104.3L609.8 108.9L622.5 114.5L634.1 121.1L643.9 128.6L651.3 137.0Z"/><path d="M679.1 148.0L681.0 158.4L679.6 168.8L675.2 178.8L668.3 188.2L659.5 197.0L649.5 205.0L638.7 212.4L627.8 219.1L616.9 225.4L606.2 231.5L595.7 237.3L585.4 242.9L574.9 248.3L564.2 253.3L552.9 257.7L541.2 261.4L528.9 264.2L516.3 266.0L503.5 266.7L490.7 266.6L478.1 265.7L466.0 264.3L454.3 262.9L443.0 261.7L431.9 261.1L420.6 261.2L408.9 262.3L396.3 264.1L382.6 266.6L367.6 269.3L351.4 271.9L334.2 273.7L316.4 274.3L298.8 273.3L282.1 270.3L267.0 265.3L254.3 258.3L244.6 249.5L238.2 239.2L235.2 228.0L235.5 216.2L238.6 204.4L243.8 193.1L250.3 182.4L257.4 172.6L264.1 163.7L269.8 155.6L274.1 148.0L276.8 140.7L278.0 133.5L278.0 126.1L277.1 118.4L276.0 110.2L275.3 101.7L275.5 92.9L277.0 84.1L280.1 75.4L284.9 67.1L291.2 59.3L299.0 52.0L307.9 45.3L317.6 39.1L327.9 33.2L338.7 27.6L349.8 22.0L361.3 16.5L373.3 11.1L385.8 5.8L399.1 0.8L413.1 -3.4L427.8 -6.6L443.0 -8.3L458.4 -8.4L473.5 -6.5L487.9 -2.5L501.1 3.3L512.8 10.9L522.6 19.9L530.5 29.7L536.7 39.8L541.4 49.8L545.4 59.1L549.1 67.3L553.4 74.4L558.8 80.3L565.9 85.1L574.9 89.2L586.0 93.0L598.8 96.8L612.8 101.1L627.3 106.3L641.5 112.5L654.6 119.9L665.6 128.5L673.9 137.9Z"/><path d="M702.4 150.0L704.4 161.6L702.9 173.1L698.0 184.2L690.3 194.7L680.6 204.4L669.4 213.4L657.5 221.5L645.3 229.0L633.2 236.1L621.3 242.8L609.7 249.2L598.2 255.5L586.6 261.4L574.6 267.0L562.2 271.9L549.1 276.0L535.5 279.1L521.4 281.1L507.2 281.9L492.9 281.7L479.0 280.7L465.5 279.2L452.5 277.6L440.0 276.3L427.6 275.6L415.2 275.8L402.1 277.0L388.1 279.1L372.9 281.8L356.2 284.8L338.2 287.6L319.1 289.6L299.4 290.3L279.8 289.2L261.2 285.9L244.5 280.4L230.4 272.6L219.5 262.8L212.4 251.4L209.2 238.9L209.5 225.8L212.9 212.7L218.7 200.1L225.9 188.2L233.7 177.4L241.2 167.5L247.6 158.4L252.4 150.0L255.4 141.9L256.7 133.9L256.6 125.7L255.7 117.1L254.5 108.0L253.7 98.6L253.9 88.8L255.6 79.0L259.0 69.4L264.3 60.1L271.4 51.4L280.0 43.3L289.9 35.9L300.7 29.0L312.2 22.4L324.1 16.2L336.5 10.0L349.2 3.9L362.5 -2.2L376.5 -8.0L391.2 -13.5L406.8 -18.2L423.1 -21.7L440.0 -23.7L457.1 -23.7L473.9 -21.6L489.9 -17.3L504.6 -10.7L517.5 -2.3L528.4 7.7L537.2 18.6L544.1 29.8L549.4 40.9L553.8 51.2L557.9 60.4L562.7 68.2L568.7 74.8L576.6 80.1L586.6 84.7L598.9 88.9L613.1 93.1L628.6 97.9L644.8 103.7L660.6 110.6L675.1 118.8L687.3 128.3L696.6 138.8Z" class="index"/><path d="M725.6 152.0L727.9 164.7L726.1 177.4L720.8 189.6L712.4 201.2L701.7 211.9L689.4 221.7L676.2 230.7L662.8 238.9L649.5 246.7L636.4 254.0L623.7 261.1L611.0 268.0L598.2 274.6L585.1 280.7L571.4 286.1L557.0 290.6L542.0 294.0L526.6 296.2L510.9 297.1L495.2 296.9L479.9 295.8L465.1 294.2L450.8 292.4L437.0 290.9L423.4 290.2L409.7 290.4L395.3 291.7L379.9 294.0L363.2 297.0L344.9 300.3L325.0 303.4L304.0 305.6L282.3 306.3L260.8 305.1L240.3 301.5L221.9 295.4L206.4 286.8L194.5 276.1L186.7 263.5L183.1 249.7L183.4 235.4L187.2 221.0L193.6 207.1L201.5 194.1L210.1 182.1L218.3 171.2L225.3 161.3L230.6 152.0L233.9 143.1L235.4 134.3L235.3 125.3L234.2 115.8L232.9 105.8L232.1 95.4L232.3 84.7L234.1 73.9L237.9 63.3L243.7 53.1L251.5 43.6L261.0 34.7L271.8 26.5L283.7 18.8L296.4 11.7L309.5 4.8L323.1 -2.0L337.2 -8.7L351.8 -15.4L367.1 -21.9L383.3 -27.9L400.5 -33.0L418.4 -36.9L437.0 -39.1L455.8 -39.1L474.3 -36.8L491.9 -32.0L508.1 -24.8L522.3 -15.5L534.3 -4.6L544.0 7.4L551.5 19.8L557.3 32.0L562.1 43.3L566.7 53.4L571.9 62.1L578.5 69.2L587.2 75.2L598.3 80.2L611.8 84.7L627.4 89.4L644.5 94.7L662.3 101.0L679.7 108.7L695.6 117.7L709.1 128.1L719.2 139.7Z"/><path d="M748.8 154.0L751.3 167.9L749.4 181.7L743.6 195.1L734.4 207.7L722.7 219.3L709.3 230.0L695.0 239.8L680.4 248.8L665.8 257.3L651.6 265.3L637.6 273.1L623.8 280.5L609.9 287.7L595.5 294.4L580.6 300.3L564.9 305.2L548.6 308.9L531.7 311.3L514.6 312.3L497.5 312.1L480.8 310.9L464.6 309.1L449.1 307.2L434.0 305.6L419.2 304.7L404.2 305.0L388.5 306.4L371.8 308.9L353.5 312.2L333.5 315.8L311.8 319.1L288.9 321.6L265.3 322.4L241.8 321.0L219.5 317.1L199.3 310.4L182.4 301.1L169.5 289.3L160.9 275.6L157.0 260.6L157.4 244.9L161.5 229.3L168.4 214.1L177.1 199.9L186.5 186.8L195.4 174.9L203.1 164.1L208.8 154.0L212.5 144.3L214.0 134.7L214.0 124.8L212.8 114.5L211.4 103.6L210.4 92.3L210.7 80.6L212.7 68.8L216.8 57.3L223.2 46.1L231.6 35.7L242.0 26.0L253.8 17.0L266.8 8.7L280.6 0.9L294.9 -6.6L309.8 -14.0L325.1 -21.3L341.0 -28.6L357.8 -35.7L375.5 -42.2L394.1 -47.8L413.7 -52.1L434.0 -54.4L454.5 -54.5L474.7 -51.9L493.9 -46.7L511.5 -38.9L527.0 -28.7L540.1 -16.8L550.7 -3.7L558.9 9.8L565.3 23.0L570.5 35.4L575.5 46.4L581.2 55.9L588.4 63.7L597.9 70.2L609.9 75.6L624.6 80.6L641.7 85.7L660.4 91.5L679.8 98.4L698.7 106.7L716.1 116.6L730.8 128.0L741.9 140.5Z"/><path d="M772.1 156.0L774.8 171.0L772.7 186.0L766.4 200.5L756.4 214.1L743.8 226.8L729.3 238.4L713.7 249.0L697.9 258.7L682.1 267.9L666.7 276.6L651.6 285.0L636.6 293.1L621.5 300.8L606.0 308.0L589.8 314.5L572.8 319.8L555.1 323.8L536.9 326.4L518.3 327.5L499.8 327.2L481.7 325.9L464.2 324.0L447.3 321.9L431.0 320.2L414.9 319.3L398.7 319.6L381.7 321.1L363.6 323.8L343.8 327.3L322.1 331.3L298.7 334.9L273.8 337.5L248.2 338.4L222.8 336.9L198.6 332.7L176.8 325.5L158.5 315.3L144.4 302.6L135.2 287.8L130.9 271.5L131.3 254.5L135.8 237.5L143.3 221.1L152.7 205.7L162.9 191.6L172.5 178.7L180.8 166.9L187.1 156.0L191.0 145.5L192.7 135.1L192.6 124.4L191.4 113.2L189.8 101.4L188.8 89.1L189.1 76.5L191.3 63.7L195.7 51.2L202.6 39.2L211.8 27.8L223.0 17.3L235.8 7.6L249.9 -1.4L264.8 -9.8L280.3 -18.0L296.4 -26.0L313.0 -33.9L330.3 -41.8L348.4 -49.5L367.6 -56.6L387.8 -62.7L409.1 -67.2L431.0 -69.8L453.2 -69.9L475.1 -67.1L495.9 -61.4L515.0 -52.9L531.8 -42.0L546.0 -29.0L557.4 -14.9L566.3 -0.2L573.2 14.1L578.9 27.5L584.3 39.5L590.4 49.7L598.3 58.2L608.5 65.2L621.6 71.1L637.5 76.5L656.0 82.0L676.2 88.3L697.2 95.7L717.8 104.8L736.6 115.5L752.5 127.8L764.6 141.4Z"/><path d="M795.3 158.0L798.2 174.2L796.0 190.3L789.2 205.9L778.5 220.6L764.8 234.2L749.2 246.7L732.5 258.1L715.4 268.6L698.5 278.5L681.8 287.9L665.6 296.9L649.5 305.6L633.2 314.0L616.5 321.7L599.0 328.6L580.8 334.4L561.7 338.7L542.0 341.5L522.0 342.7L502.1 342.4L482.6 341.0L463.7 338.9L445.6 336.7L428.0 334.8L410.7 333.9L393.2 334.1L375.0 335.8L355.4 338.7L334.0 342.5L310.7 346.8L285.5 350.7L258.7 353.5L231.1 354.4L203.7 352.8L177.7 348.3L154.2 340.5L134.5 329.6L119.4 315.9L109.4 299.9L104.8 282.4L105.3 264.1L110.1 245.8L118.2 228.1L128.3 211.5L139.2 196.3L149.7 182.4L158.6 169.8L165.3 158.0L169.5 146.7L171.4 135.5L171.3 124.0L169.9 111.9L168.3 99.2L167.2 86.0L167.5 72.3L169.8 58.6L174.6 45.1L182.0 32.2L191.9 20.0L204.0 8.7L217.8 -1.8L232.9 -11.5L249.0 -20.6L265.8 -29.3L283.1 -38.0L300.9 -46.5L319.5 -55.0L339.1 -63.3L359.7 -70.9L381.5 -77.5L404.4 -82.4L428.0 -85.2L451.9 -85.2L475.4 -82.3L497.9 -76.2L518.4 -67.0L536.6 -55.2L551.8 -41.3L564.1 -26.0L573.7 -10.2L581.1 5.2L587.3 19.6L593.1 32.5L599.7 43.5L608.2 52.7L619.2 60.2L633.2 66.6L650.4 72.4L670.3 78.3L692.1 85.1L714.7 93.1L736.9 102.8L757.1 114.4L774.3 127.6L787.2 142.3Z"/></svg>
+    <h1>Auslands&shy;semester&shy;suche</h1>
+    <p>Vergleiche Hochschulen nach Kosten, Förderung und deinen Zielen</p>
+    <dl><div><dt>Ab</dt><dd>Hochschule Düsseldorf</dd></div><div><dt>Semester</dt><dd>Sommersemester 2027</dd></div><div><dt>Budget</dt><dd>9.000 €</dd></div></dl>
+  </div>
+  <nav aria-label="Schritte"><ol class="schritte"><li><button type="button"><b>1</b>Fragen</button></li><li><button type="button"><b>2</b>Modulhandbuch</button></li><li><button type="button"><b>3</b>Recherche</button></li><li><button type="button" aria-current="step"><b>4</b>Ranking</button></li></ol></nav>
+</header>
+<main class="innen">
+  <section class="gewichte"><h2>Was zählt wie viel</h2><div class="regler-reihe"><label class="regler"><span>Niedrige Kosten</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Renommee (THE-Rang)</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Wenig Sprachnachweis</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Standort (Schätzung)</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Passende Kurse</span><input type="range" min="0" max="5" value="2"><output>2</output></label></div></section>
+  <div class="kopfzeile">
+    <h2>Register: 91 Hochschulen nach Passung</h2>
+    <p class="legende"><span><i class="zeichen partner"></i>Partnerhochschule</span><span><i class="anteil"></i>Dein Anteil</span><span><i class="zeichen"></i>Free Mover</span><span><i class="foerd"></i>Förderung</span><span></span><span><i class="strich"></i>Dein Budget</span></p>
+  </div>
+  <ol class="register">
+    <li class="eintrag">
+      <span class="nr">1</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">Istanbul Technical University</span><span class="punkte"></span><span class="zahlt">1.050 €</span></div>
+        <div class="unter"><span>Istanbul, Türkei · Partnerhochschule</span><span class="">7.950 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:3.83533623114293%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 3.750 €, Förderung 2.700 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>63</strong>von 100 Passung</span>
+        <p>THE-Rang 651–700<br>B2 Englisch über HSD (Annahme)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für Istanbul Technical University">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">2</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">Universidade de Coimbra</span><span class="punkte"></span><span class="zahlt">1.550 €</span></div>
+        <div class="unter"><span>Coimbra, Portugal · Partnerhochschule</span><span class="">7.450 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:5.661686817401469%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 4.250 €, Förderung 2.700 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>63</strong>von 100 Passung</span>
+        <p>THE-Rang 401–450<br>B2 Englisch über HSD, Portugiesisch hilfreich (Annahme)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für Universidade de Coimbra">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">3</span>
+      <div>
+        <div class="zeile"><span class="zeichen" title="Free Mover"></span><span class="name">Mahidol University</span><span class="punkte"></span><span class="zahlt">5.728 €</span></div>
+        <div class="unter"><span>Bangkok, Thailand · Free Mover</span><span class="">3.272 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:20.922672316177813%"></span><span class="foerd" style="width:8.218577638163424%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 7.978 €, Förderung 2.250 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>61</strong>von 100 Passung</span>
+        <p>THE-Rang 551–600<br>DAAD B2 oder IELTS 6.0</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für Mahidol University">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">4</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">FH Salzburg</span><span class="punkte"></span><span class="zahlt">3.250 €</span></div>
+        <div class="unter"><span>Salzburg, Österreich · Partnerhochschule</span><span class="">5.750 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:11.871278810680499%"></span><span class="foerd" style="width:9.862293165796105%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 5.950 €, Förderung 2.700 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>60</strong>von 100 Passung</span>
+        <p>THE-Rang unbekannt<br>kein Englischtest nötig (Deutsch)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für FH Salzburg">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">5</span>
+      <div>
+        <div class="zeile"><span class="zeichen" title="Free Mover"></span><span class="name">La Trobe University</span><span class="punkte"></span><span class="zahlt">12.066 €</span></div>
+        <div class="unter"><span>Melbourne, Australien · Free Mover</span><span class="ueber">3.066 € über Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:44.07349234759104%"></span><span class="foerd" style="width:8.218577638163424%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 14.316 €, Förderung 2.250 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>60</strong>von 100 Passung</span>
+        <p>THE-Rang 291<br>DAAD B2, Abitur 7 P. LK oder IELTS 6.0</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für La Trobe University">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">6</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">NTNU</span><span class="punkte"></span><span class="zahlt">4.500 €</span></div>
+        <div class="unter"><span>Trondheim, Norwegen · Partnerhochschule</span><span class="">4.500 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:16.43715527632684%"></span><span class="foerd" style="width:10.958103517551233%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 7.500 €, Förderung 3.000 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>60</strong>von 100 Passung</span>
+        <p>THE-Rang =299<br>B2 Englisch, Nachweis über HSD (Annahme)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für NTNU">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">7</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">Hellenic Mediterranean University</span><span class="punkte"></span><span class="zahlt">1.300 €</span></div>
+        <div class="unter"><span>Rethymno (Kreta), Griechenland · Partnerhochschule</span><span class="">7.700 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:4.748511524272199%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 4.000 €, Förderung 2.700 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>59</strong>von 100 Passung</span>
+        <p>THE-Rang unbekannt<br>B2 Englisch über HSD (Annahme)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für Hellenic Mediterranean University">Vorschau</button>
+      </div>
+    </li>
+    <li class="eintrag">
+      <span class="nr">8</span>
+      <div>
+        <div class="zeile"><span class="zeichen partner" title="Partnerhochschule"></span><span class="name">University of Aizu</span><span class="punkte"></span><span class="zahlt">2.150 €</span></div>
+        <div class="unter"><span>Aizu-Wakamatsu, Japan · Partnerhochschule</span><span class="">6.850 € unter Budget</span></div>
+        <div class="balken" aria-hidden="true"><span class="anteil" style="width:7.853307520911715%"></span><span class="foerd" style="width:10.04492822442196%"></span><span class="marke" style="left:32.87431055265368%"></span></div>
+        <div class="unter"><span>Gesamt 4.900 €, Förderung 2.750 €</span></div>
+      </div>
+      <div class="mehr">
+        <span class="pass"><strong>59</strong>von 100 Passung</span>
+        <p>THE-Rang 651–700<br>Englisch B2, Nachweis über HSD (Annahme)</p>
+        <button type="button" class="vorschau" aria-label="Learning Agreement für University of Aizu">Vorschau</button>
+      </div>
+    </li>
+  </ol>
+  <footer>Entwurf B mit den ersten 8 von 91 Hochschulen. Beispielprofil: Hochschule Düsseldorf, PROMOS eingerechnet, BAföG unklar.</footer>
+</main>
+</body>
+</html>

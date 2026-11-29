@@ -1,0 +1,30 @@
+---
+import "../styles/global.css";
+import Hoehenlinien from "../components/Hoehenlinien.astro";
+---
+
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auslandssemestersuche</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header class="kopf innen">
+    <div class="blatt">
+      <Hoehenlinien />
+      <h1>Auslands&shy;semester&shy;suche</h1>
+      <p>Vergleiche Hochschulen nach Kosten, Förderung und deinen Zielen</p>
+      <dl id="reise" hidden></dl>
+    </div>
+  </header>
+
+  <main class="innen">
+    <slot />
+  </main>
+
+  <slot name="dialog" />
+</body>
+</html>
