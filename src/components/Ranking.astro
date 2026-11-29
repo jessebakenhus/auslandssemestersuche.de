@@ -1,0 +1,29 @@
+<section data-schritt="4" aria-labelledby="h-ranking" hidden>
+  <h2 id="h-ranking" tabindex="-1">Dein Ranking</h2>
+  <fieldset>
+    <legend>Was zählt wie viel? (0 = egal, 5 = sehr wichtig)</legend>
+    <div id="regler"></div>
+  </fieldset>
+  <div class="filter">
+    <label class="wahl"><input type="checkbox" id="f-auswahl" checked> Nur meine Regionen und Wege</label>
+    <label class="wahl"><input type="checkbox" id="f-budget"> Nur im Budget</label>
+    <label class="suche">Hochschule, Stadt oder Land suchen <input type="search" id="f-text"></label>
+  </div>
+  <div class="kopfzeile">
+    <div>
+      <p id="anzahl" role="status"></p>
+      <p id="fehlt"></p>
+    </div>
+    <p class="legende">
+      <span><i class="zeichen partner"></i>Partnerhochschule</span>
+      <span><i class="anteil"></i>Dein Anteil</span>
+      <span><i class="zeichen"></i>Free Mover</span>
+      <span><i class="foerderung"></i>Förderung</span>
+      <span id="l-marke"><i class="marke"></i>Dein Budget</span>
+      <button type="button" id="l-ohne" data-ziel="1">Budget eintragen</button>
+    </p>
+  </div>
+  <ol id="zeilen" class="register"></ol>
+  <p class="neben">Gebühren aus College-Contact-Profilen (2027, Bachelor), THE-Rang 2027. Lebenshaltung, Flug, Wechselkurse und die Standortnote sind Schätzungen. Förderbeträge sind Richtwerte; ob sich BAföG und Stipendien voll addieren, ist nicht geprüft. Bitte prüfe alles an der Quelle.</p>
+  <button type="button" id="neu">Alle Angaben löschen</button>
+</section>

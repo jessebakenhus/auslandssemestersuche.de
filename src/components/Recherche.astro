@@ -1,0 +1,13 @@
+---
+import KiAus from "./KiAus.astro";
+---
+
+<section data-schritt="3" aria-labelledby="h-recherche" hidden>
+  <h2 id="h-recherche" tabindex="-1">Recherche</h2>
+  <p>Claude sucht Partnerhochschulen deiner Hochschule und Free-Mover-Möglichkeiten auf offiziellen Seiten. Das dauert einige Minuten und kostet API-Guthaben. Dein Profil und die Modulnamen werden dafür übertragen.</p>
+  <p id="bestand" class="neben"></p>
+  <button type="button" class="haupt" id="suchen" data-ki>Recherche starten</button>
+  <KiAus />
+  <p class="status" role="status" id="such-status"></p>
+  <button type="button" data-ziel="4">Zum Ranking</button>
+</section>

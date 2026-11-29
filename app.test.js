@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import http from "node:http";
+import { balken, kosten, ranking, startGewichte, zusammenfuehren } from "./src/lib/ranking.js";
+import { createServer } from "./server.js";
+
+const unis = JSON.parse(await readFile(new URL("./public/unis.json", import.meta.url), "utf8"));
+const uni = (name) => unis.find((u) => u.name === name);
+
+test("Kosten und Förderung wie im Ausgangsranking", () => {
+  const melbourne = kosten(uni("University of Melbourne"), { promos: true, bafoeg: "ja" });
+  assert.deepEqual([melbourne.brutto, melbourne.promos, melbourne.bafoeg, melbourne.netto], [16567, 2250, 6100, 8217]);
+  const coimbra = kosten(uni("Universidade de Coimbra"), { promos: true, bafoeg: "nein" });
+  assert.deepEqual([coimbra.erasmus, coimbra.promos, coimbra.netto], [2700, 0, 1550]);
+  assert.equal(kosten(uni("UC Davis"), { promos: false }).leben, 4800, "ein Quarter sind 3 Monate");
+  assert.equal(kosten({ gebuehr: 100 }, {}), null);
+});
+
+test("Gewichte ändern die Reihenfolge, nur HSD sieht HSD-Partner", () => {
+  const hsd = zusammenfuehren(unis, [], { hochschule: "Hochschule Düsseldorf" });
+  const andere = zusammenfuehren(unis, [], { hochschule: "Heinrich-Heine-Universität Düsseldorf" });
+  assert.deepEqual([hsd.length, andere.length], [91, 82]);
+  const erste = (ziel) => ranking(hsd, { promos: true }, { [ziel]: 5 })[0].uni.name;
+  assert.equal(erste("renommee"), "UC Berkeley");
+  assert.equal(erste("kosten"), "Istanbul Technical University"); // 1.050 € nach Erasmus
+  assert.ok(ranking(hsd, {}, startGewichte()).every((r) => r.passung >= 0 && r.passung <= 100));
+  assert.ok(ranking(hsd, {}, {}).every((r) => r.passung === 0));
+  const neu = { name: "university of melbourne", fach: 90, quelle: "https://example.org" };
+  const gemischt = zusammenfuehren(unis, [neu], {});
+  assert.equal(gemischt.length, 82);
+  assert.equal(gemischt.find((u) => u.name === "University of Melbourne").fach, 90);
+});
+
+test("Kostenbalken und Budgetmarke", () => {
+  const k = { netto: 5000, brutto: 8000 };
+  assert.deepEqual(balken(k, 6000, 20000), { anteil: 25, foerderung: 15, marke: 30, abstand: 1000 });
+  assert.equal(balken(k, 4000, 20000).abstand, -1000);
+  assert.deepEqual(balken(k, 0, 8000), { anteil: 62.5, foerderung: 37.5, marke: null, abstand: null });
+});
+
+async function start(t, options) {
+  const server = createServer(options);
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body, headers = {}) =>
+    fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  return { url, post };
+}
+
+// Attrappe der API: liefert der Reihe nach vorbereitete Antworten.
+function fake(...answers) {
+  const calls = [];
+  const stream = (params) => {
+    calls.push(structuredClone(params));
+    return { finalMessage: async () => answers.shift() };
+  };
+  return { calls, client: { beta: { messages: { stream } } } };
+}
+const say = (text, stop_reason = "end_turn", extra = []) => ({ stop_reason, content: [...extra, { type: "text", text }] });
+const searched = { type: "web_search_tool_result", content: [] };
+
+test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
+  const { url, post } = await start(t);
+  const html = await (await fetch(url + "/")).text();
+  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
+  const skript = await fetch(url + html.match(/src="(\/_astro\/[^"]+\.js)"/)[1]);
+  assert.equal(skript.headers.get("content-type"), "text/javascript; charset=utf-8");
+  assert.equal((await fetch(url + "/.env")).status, 404);
+  // fetch kürzt ".." selbst weg, deshalb der rohe Aufruf.
+  for (const path of ["/../server.js", "/_astro/../../server.js", "/%2e%2e/server.js"]) {
+    const status = await new Promise((ok) => http.get(url, { path }, (r) => ok(r.statusCode)));
+    assert.equal(status, 404, path);
+  }
+  assert.deepEqual(await (await fetch(url + "/api/status")).json(), { ki: false });
+  assert.equal((await post("/api/research", {})).status, 503);
+  assert.equal((await post("/api/research", {}, { origin: "https://boese.example" })).status, 403);
+  assert.equal((await post("/api/research", {}, { "content-type": "text/plain" })).status, 415);
+  const fremderHost = await new Promise((ok) => http.get(url, { headers: { host: "boese.example" } }, (r) => ok(r.statusCode)));
+  assert.equal(fremderHost, 403);
+});
+
+test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
+  const { client, calls } = fake(
+    say("Teil 1 ", "pause_turn", [searched]),
+    say("Teil 2"),
+    say('{"hochschulen":[]}'),
+  );
+  const { post } = await start(t, { client });
+  const res = await post("/api/research", { profile: {}, modules: [{ name: "Mathe" }] });
+  assert.deepEqual(await res.json(), { hochschulen: [] });
+  assert.equal(calls.length, 3);
+  assert.equal(calls[1].messages.at(-1).role, "assistant");
+  assert.equal(calls[2].messages[0].content, "Teil 1 Teil 2");
+  assert.equal(calls[0].model, "claude-opus-5-5");
+  assert.ok(calls[0].tools && !calls[0].output_config.format);
+  assert.ok(!calls[2].tools && calls[2].output_config.format);
+});
+
+test("Fehlerfälle: keine Suche, Ablehnung, falsche Eingaben", async (t) => {
+  const { client, calls } = fake(say("aus dem Gedächtnis"), say("", "refusal"), say("kein JSON"));
+  const { post } = await start(t, { client });
+  const chat = { profile: {}, messages: [{ role: "user", content: "Hallo" }] };
+  assert.equal((await post("/api/research", {})).status, 502);
+  assert.equal((await post("/api/chat", chat)).status, 502);
+  assert.equal((await post("/api/chat", chat)).status, 502);
+  assert.equal((await post("/api/modules", { pdf: "aGFsbG8=" })).status, 400);
+  assert.equal((await post("/api/chat", { messages: [{ role: "system", content: "x" }] })).status, 400);
+  assert.equal((await post("/api/agreement", { modules: [], uni: { name: "X" } })).status, 400);
+  assert.equal(calls.length, 3, "ungültige Eingaben erreichen die KI nicht");
+});

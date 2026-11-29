@@ -1,0 +1,29 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Fragen from "../components/Fragen.astro";
+import Module from "../components/Module.astro";
+import Recherche from "../components/Recherche.astro";
+import Ranking from "../components/Ranking.astro";
+import Vorschau from "../components/Vorschau.astro";
+
+const schritte = ["Fragen", "Modulhandbuch", "Recherche", "Ranking und Tabelle"];
+---
+
+<Layout>
+  <nav aria-label="Schritte">
+    <ol id="schritte">
+      {schritte.map((name, i) => <li><button type="button" data-ziel={i + 1}><b>{i + 1}</b>{name}</button></li>)}
+    </ol>
+  </nav>
+
+  <Fragen />
+  <Module />
+  <Recherche />
+  <Ranking />
+
+  <Vorschau slot="dialog" />
+</Layout>
+
+<script>
+  import "../scripts/app.js";
+</script>

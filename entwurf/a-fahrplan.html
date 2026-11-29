@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf A Fahrplan</title>
+<style>
+:root { --papier: #fbfbf9; --text: #111312; --neben: #555b57; --linie: #d6d9d4; --kante: #111312; --akzent: #1f5f73; --foerd: #c3c9c1; --rot: #a3271c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papier); color: var(--text); font: 400 16px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.innen { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+button, input { font: inherit; color: inherit; }
+header { border-top: 8px solid var(--kante); padding-top: 24px; }
+.kopf { display: grid; grid-template-columns: 1fr auto; gap: 16px 48px; align-items: end; padding-bottom: 16px; border-bottom: 2px solid var(--kante); }
+h1 { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; }
+.kopf > * { min-width: 0; }
+.kopf p { margin: 8px 0 0; color: var(--neben); }
+dl { display: grid; grid-template-columns: repeat(3, auto); gap: 0 32px; margin: 0; }
+dt { font-size: 13px; color: var(--neben); }
+dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.route ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 20px 0 0; }
+.route li { position: relative; }
+.route li:not(:last-child)::after { content: ""; position: absolute; top: 5px; left: 12px; right: 0; height: 2px; background: var(--kante); }
+.route button { display: block; min-height: 44px; padding: 20px 8px 0 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--neben); }
+.route button::before { content: ""; position: absolute; top: 0; left: 0; width: 12px; height: 12px; border: 2px solid var(--kante); border-radius: 50%; background: var(--papier); }
+.route [aria-current] { color: var(--text); font-weight: 600; }
+.route [aria-current]::before { background: var(--akzent); border-color: var(--akzent); box-shadow: 0 0 0 4px var(--papier), 0 0 0 6px var(--akzent); }
+h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.gewichte { display: grid; gap: 12px; margin-top: 40px; padding-top: 12px; border-top: 2px solid var(--kante); }
+.regler-reihe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 24px; }
+.regler { display: grid; grid-template-columns: 1fr 2ch; gap: 0 8px; align-items: center; font-size: 14px; }
+.regler span { grid-column: 1 / -1; color: var(--neben); }
+.regler input { width: 100%; min-height: 32px; margin: 0; accent-color: var(--akzent); }
+.regler output { font-weight: 600; text-align: right; }
+.uebersicht { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; margin-top: 40px; padding-top: 12px; border-top: 2px solid var(--kante); }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--neben); }
+.legende span { display: inline-flex; align-items: center; gap: 8px; }
+.legende i { display: inline-block; width: 20px; height: 8px; }
+.legende .strich { width: 2px; height: 16px; background: var(--kante); }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 16px; }
+th { font-size: 13px; font-weight: 400; color: var(--neben); text-align: left; padding: 0 16px 8px 0; border-bottom: 1px solid var(--kante); }
+td { vertical-align: top; padding: 16px 16px 16px 0; border-bottom: 1px solid var(--linie); }
+th:last-child, td:last-child { padding-right: 0; }
+.c-nr { width: 56px; } .c-pass { width: 96px; } .c-zahlt { width: 176px; text-align: right; } .c-rang { width: 17%; } .c-la { width: 104px; }
+.nr { font-size: 28px; line-height: 1; font-weight: 600; }
+.name { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.klein { display: block; font-size: 14px; line-height: 1.4; color: var(--neben); }
+.weg { display: inline-block; margin-top: 4px; padding-left: 8px; border-left: 3px solid var(--kante); font-size: 13px; }
+.weg.frei { border-left-color: var(--foerd); }
+.gross { font-size: 28px; line-height: 1; font-weight: 600; }
+.zahlt { display: block; font-size: 24px; line-height: 1.2; font-weight: 600; color: var(--akzent); white-space: nowrap; }
+.ueber { color: var(--rot); }
+.nur-handy { display: none; }
+.balken { position: relative; display: flex; height: 10px; margin: 8px 0 8px; border-bottom: 1px solid var(--linie); }
+.anteil { background: var(--akzent); }
+.foerd { background: repeating-linear-gradient(135deg, var(--foerd) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--foerd); }
+.marke { position: absolute; top: -5px; width: 2px; height: 20px; margin-left: -1px; background: var(--kante); }
+.vorschau { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--kante); border-radius: 2px; background: var(--papier); cursor: pointer; }
+.vorschau:hover { background: var(--kante); color: var(--papier); }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+footer { margin: 24px 0 64px; font-size: 14px; color: var(--neben); }
+@media (max-width: 720px) {
+  .innen { padding: 0 16px; }
+  .kopf { grid-template-columns: 1fr; }
+  h1 { font-size: 34px; }
+  dl { grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  dl div:first-child { grid-column: 1 / -1; }
+  .route button { font-size: 13px; }
+  .regler-reihe { grid-template-columns: 1fr 1fr; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tr { display: grid; grid-template-columns: 40px 1fr auto; grid-template-areas: "nr hs hs" ". pass zahlt" ". kosten kosten" ". rang rang" ". la la"; gap: 8px 12px; padding: 16px 0; border-bottom: 1px solid var(--linie); }
+  td { display: block; padding: 0; border: 0; width: auto !important; }
+  td:nth-child(1) { grid-area: nr; } td:nth-child(2) { grid-area: hs; } td:nth-child(3) { grid-area: pass; } td:nth-child(4) { grid-area: kosten; }
+  td:nth-child(5) { grid-area: zahlt; } td:nth-child(6) { grid-area: rang; } td:nth-child(7) { grid-area: la; }
+  .nur-handy { display: block; }
+  .vorschau { width: auto; }
+}</style>
+</head>
+<body>
+<header class="innen">
+  <div class="kopf">
+    <div>
+      <h1>Auslands&shy;semester&shy;suche</h1>
+      <p>Vergleiche Hochschulen nach Kosten, Förderung und deinen Zielen</p>
+    </div>
+    <dl><div><dt>Ab</dt><dd>Hochschule Düsseldorf</dd></div><div><dt>Semester</dt><dd>Sommersemester 2027</dd></div><div><dt>Budget</dt><dd>9.000 €</dd></div></dl>
+  </div>
+  <nav class="route" aria-label="Schritte"><ol><li><button type="button">1 Fragen</button></li><li><button type="button">2 Modulhandbuch</button></li><li><button type="button">3 Recherche</button></li><li><button type="button" aria-current="step">4 Ranking</button></li></ol></nav>
+</header>
+<main class="innen">
+  <section class="gewichte"><h2>Was zählt wie viel</h2><div class="regler-reihe"><label class="regler"><span>Niedrige Kosten</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Renommee (THE-Rang)</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Wenig Sprachnachweis</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Standort (Schätzung)</span><input type="range" min="0" max="5" value="2"><output>2</output></label><label class="regler"><span>Passende Kurse</span><input type="range" min="0" max="5" value="2"><output>2</output></label></div></section>
+  <div class="uebersicht">
+    <h2>91 Hochschulen, sortiert nach Passung</h2>
+    <p class="legende"><span><i class="anteil"></i>Dein Anteil</span><span><i class="foerd"></i>Förderung</span><span><i class="strich"></i>Dein Budget</span></p>
+  </div>
+  <table>
+    <thead><tr><th class="c-nr">Platz</th><th>Hochschule</th><th class="c-pass">Passung</th><th>Kosten</th><th class="c-zahlt">Du zahlst ca.</th><th class="c-rang">Rang und Sprache</th><th class="c-la"><span class="nur-lesen">Learning Agreement</span></th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="nr">1</span></td>
+        <td><span class="name">Istanbul Technical University</span><span class="klein">Istanbul, Türkei</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">63</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:3.83533623114293%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 3.750 €, Förderung 2.700 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">1.050 €</span><span class="klein">7.950 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang 651–700</span><span class="klein">B2 Englisch über HSD (Annahme)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für Istanbul Technical University">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">2</span></td>
+        <td><span class="name">Universidade de Coimbra</span><span class="klein">Coimbra, Portugal</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">63</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:5.661686817401469%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 4.250 €, Förderung 2.700 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">1.550 €</span><span class="klein">7.450 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang 401–450</span><span class="klein">B2 Englisch über HSD, Portugiesisch hilfreich (Annahme)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für Universidade de Coimbra">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">3</span></td>
+        <td><span class="name">Mahidol University</span><span class="klein">Bangkok, Thailand</span><span class="weg frei">Free Mover</span></td>
+        <td><span class="gross">61</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:20.922672316177813%"></span><span class="foerd" style="width:8.218577638163424%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 7.978 €, Förderung 2.250 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">5.728 €</span><span class="klein">3.272 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang 551–600</span><span class="klein">DAAD B2 oder IELTS 6.0</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für Mahidol University">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">4</span></td>
+        <td><span class="name">FH Salzburg</span><span class="klein">Salzburg, Österreich</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">60</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:11.871278810680499%"></span><span class="foerd" style="width:9.862293165796105%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 5.950 €, Förderung 2.700 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">3.250 €</span><span class="klein">5.750 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang unbekannt</span><span class="klein">kein Englischtest nötig (Deutsch)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für FH Salzburg">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">5</span></td>
+        <td><span class="name">La Trobe University</span><span class="klein">Melbourne, Australien</span><span class="weg frei">Free Mover</span></td>
+        <td><span class="gross">60</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:44.07349234759104%"></span><span class="foerd" style="width:8.218577638163424%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 14.316 €, Förderung 2.250 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">12.066 €</span><span class="klein ueber">3.066 € über Budget</span></td>
+        <td><span class="klein">THE-Rang 291</span><span class="klein">DAAD B2, Abitur 7 P. LK oder IELTS 6.0</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für La Trobe University">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">6</span></td>
+        <td><span class="name">NTNU</span><span class="klein">Trondheim, Norwegen</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">60</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:16.43715527632684%"></span><span class="foerd" style="width:10.958103517551233%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 7.500 €, Förderung 3.000 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">4.500 €</span><span class="klein">4.500 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang =299</span><span class="klein">B2 Englisch, Nachweis über HSD (Annahme)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für NTNU">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">7</span></td>
+        <td><span class="name">Hellenic Mediterranean University</span><span class="klein">Rethymno (Kreta), Griechenland</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">59</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:4.748511524272199%"></span><span class="foerd" style="width:9.862293165796107%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 4.000 €, Förderung 2.700 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">1.300 €</span><span class="klein">7.700 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang unbekannt</span><span class="klein">B2 Englisch über HSD (Annahme)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für Hellenic Mediterranean University">Vorschau</button></td>
+      </tr>
+      <tr>
+        <td><span class="nr">8</span></td>
+        <td><span class="name">University of Aizu</span><span class="klein">Aizu-Wakamatsu, Japan</span><span class="weg">Partnerhochschule</span></td>
+        <td><span class="gross">59</span><span class="klein">von 100</span></td>
+        <td><div class="balken" aria-hidden="true"><span class="anteil" style="width:7.853307520911715%"></span><span class="foerd" style="width:10.04492822442196%"></span><span class="marke" style="left:32.87431055265368%"></span></div><span class="klein">Gesamt 4.900 €, Förderung 2.750 €</span></td>
+        <td class="c-zahlt"><span class="klein nur-handy">Du zahlst ca.</span><span class="zahlt">2.150 €</span><span class="klein">6.850 € unter Budget</span></td>
+        <td><span class="klein">THE-Rang 651–700</span><span class="klein">Englisch B2, Nachweis über HSD (Annahme)</span></td>
+        <td><button type="button" class="vorschau" aria-label="Learning Agreement für University of Aizu">Vorschau</button></td>
+      </tr>
+    </tbody>
+  </table>
+  <footer>Entwurf A mit den ersten 8 von 91 Hochschulen. Beispielprofil: Hochschule Düsseldorf, PROMOS eingerechnet, BAföG unklar.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+---
+import KiAus from "./KiAus.astro";
+---
+
+<section data-schritt="2" aria-labelledby="h-module" hidden>
+  <h2 id="h-module" tabindex="-1">Modulhandbuch</h2>
+  <p>Lade dein Modulhandbuch als PDF hoch (bis 20 MB). Die Datei geht zur Auswertung an die Claude-API.</p>
+  <label for="pdf">Modulhandbuch (PDF)</label>
+  <input id="pdf" type="file" accept="application/pdf" data-ki>
+  <KiAus />
+  <p class="status" role="status" id="pdf-status"></p>
+  <h3>Welche Module willst du im Ausland ersetzen?</h3>
+  <ul id="module" class="liste"></ul>
+  <form id="modulform">
+    <label>Modul selbst eintragen <input name="name" required maxlength="200"></label>
+    <label>ECTS <input name="ects" type="number" min="1" max="60" step="0.5"></label>
+    <button>Hinzufügen</button>
+  </form>
+  <button type="button" class="haupt" data-ziel="3">Weiter zur Recherche</button>
+</section>

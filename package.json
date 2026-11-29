@@ -1,0 +1,28 @@
+{
+  "name": "auslandssemestersuche.de",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "api": "node --env-file-if-exists=.env server.js",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "start": "npm run build && npm run api",
+    "test": "npm run build && node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jessebakenhus/auslandssemestersuche.de.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/jessebakenhus/auslandssemestersuche.de/issues"
+  },
+  "homepage": "https://github.com/jessebakenhus/auslandssemestersuche.de#readme",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "astro": "^7.4.13"
+  },
+  "engines": {
+    "node": ">=24.2"
+  }
+}
