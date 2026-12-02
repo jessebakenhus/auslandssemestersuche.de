@@ -87,12 +87,16 @@ section > .haupt { margin-top: 32px; }
 #modulform label:nth-child(2) { width: 96px; }
 
 /* Ranking */
+.gewichtung { margin-top: 24px; }
+.gewichtung > summary { width: fit-content; color: var(--text); font-weight: 600; }
+.gewichtung fieldset { margin-top: 0; }
 #regler { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 24px; }
 .regler { display: grid; grid-template-columns: minmax(0, 1fr) 2ch; gap: 0 8px; align-items: center; font-size: 14px; }
 .regler span { grid-column: 1 / -1; color: var(--neben); }
 .regler input { width: 100%; min-height: 32px; margin: 0; accent-color: var(--akzent); }
 .regler output { font-weight: 600; text-align: right; }
-.filter { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; margin-top: 24px; }
+.auswahl { margin-top: 16px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; margin-top: 8px; }
 .filter .wahl { min-height: 44px; }
 .filter .suche { flex: 1 1 240px; }
 .kopfzeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; margin-top: 32px; padding-bottom: 12px; border-bottom: 2px solid var(--text); }
@@ -123,13 +127,48 @@ section > .haupt { margin-top: 32px; }
 .balken span { height: 100%; }
 .balken .marke { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; }
 .eintrag details { margin-top: 4px; font-size: 14px; }
-summary { cursor: pointer; color: var(--neben); }
+summary { cursor: pointer; color: var(--neben); line-height: 20px; padding: 12px 0; }
 .eintrag ul { list-style: none; max-width: 320px; padding: 0; margin: 4px 0 0; }
 .eintrag li { display: flex; justify-content: space-between; gap: 8px; }
 .mehr { font-size: 14px; color: var(--neben); }
 .mehr .pass { display: flex; align-items: baseline; gap: 6px; color: var(--text); }
 .pass strong { font-family: var(--serif); font-size: 26px; line-height: 1.1; }
 .mehr p { margin: 4px 0 8px; }
+
+/* Globus: Atlas-Kugel mit Gradnetz, Länder als Fläche, Weg als Punktlinie im Akzent. */
+.ansicht { margin-top: 24px; }
+.globus { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 16px; }
+.kugel { position: sticky; top: 16px; border: 3px double var(--text); padding: 12px; background: var(--bg); scroll-margin-top: 16px; }
+.kugel svg { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.kugel svg.zieht { cursor: grabbing; }
+.kugel .wasser { fill: var(--karte); stroke: var(--text); stroke-width: 1.5; }
+.kugel .netz { fill: none; stroke: var(--hoehe); stroke-width: .6; }
+.kugel .land { fill: #e4dccb; }
+.kugel .grenzen { fill: none; stroke: var(--karte); stroke-width: .6; }
+.kugel .route { fill: none; stroke: var(--akzent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.kugel .punkt { fill: var(--karte); stroke: var(--text); stroke-width: 1.5; cursor: pointer; }
+.kugel .punkt.partner { fill: var(--text); }
+.kugel .punkt.gewaehlt { fill: var(--akzent); stroke: var(--akzent); }
+.kugel .heimat { fill: var(--text); }
+.schild rect { fill: var(--karte); stroke: var(--text); }
+.schild text { font-size: 13px; fill: var(--text); }
+.schild .betrag { font-weight: 600; fill: var(--akzent); }
+.globus-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 13px; color: var(--neben); }
+.globus-legende span { display: inline-flex; gap: 8px; align-items: center; }
+.globus-legende .heimat { width: 10px; height: 10px; background: var(--text); }
+.globus-legende .weg { width: 20px; border-top: 2px dotted var(--akzent); }
+.globus-hinweis { margin: 0 0 8px; font-size: 14px; }
+.globus-liste { list-style: none; margin: 0; padding: 0; }
+.globus-liste button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 12px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--linie); border-radius: 0; padding: 12px 0; }
+.globus-liste button:hover:enabled { background: var(--karte); color: inherit; }
+.globus-liste button[aria-current] { box-shadow: inset 3px 0 var(--akzent); padding-left: 8px; }
+.globus-liste .nr { font-size: 20px; }
+.globus-liste .name { display: block; font-size: 17px; }
+.globus-liste .zahl { font-size: 17px; }
+
+/* Zeilen gleiten beim Umsortieren an ihren Platz; der Rest der Seite bleibt stehen. */
+::view-transition-group(*) { animation-duration: .32s; animation-timing-function: var(--kurve); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 
 dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); border: 3px double var(--text); border-radius: 0; background: var(--bg); color: var(--text); padding: 0 24px 24px; }
 dialog::backdrop { background: rgb(35 32 27 / .5); }
@@ -141,6 +180,15 @@ dialog form { margin-top: 12px; }
   .blatt { padding: 24px 16px 16px; }
   h1 { font-size: 36px; }
   #regler { grid-template-columns: 1fr 1fr; }
+  .gewichtung > summary { width: 100%; border-block: 1px solid var(--linie); }
+  /* Feste Leiste in einer Zeile: Suche ohne sichtbare Beschriftung (Platzhalter), Budgetfilter daneben. */
+  .filter { position: sticky; top: 0; z-index: 1; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--linie); }
+  .filter .suche { order: -1; flex: 1 1 0; min-width: 0; }
+  .filter .wahl { flex: none; }
+  .globus { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Unter der festen Filterleiste (61 px) bleibt die Kugel beim Wählen sichtbar. */
+  .kugel { position: static; padding: 4px; scroll-margin-top: 72px; }
+  .suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .kopfzeile { grid-template-columns: minmax(0, 1fr); }
   .eintrag { grid-template-columns: 32px minmax(0, 1fr); gap: 8px 12px; }
   .mehr { grid-column: 2; }

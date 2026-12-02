@@ -1,13 +1,20 @@
 <section data-schritt="4" aria-labelledby="h-ranking" hidden>
   <h2 id="h-ranking" tabindex="-1">Dein Ranking</h2>
-  <fieldset>
-    <legend>Was zählt wie viel? (0 = egal, 5 = sehr wichtig)</legend>
-    <div id="regler"></div>
-  </fieldset>
+  <details class="gewichtung" id="gewichtung" open>
+    <summary>Gewichtung anpassen</summary>
+    <fieldset>
+      <legend>Was zählt wie viel? (0 = egal, 5 = sehr wichtig)</legend>
+      <div id="regler"></div>
+    </fieldset>
+  </details>
+  <label class="wahl auswahl"><input type="checkbox" id="f-auswahl" checked> Nur meine Regionen und Wege</label>
   <div class="filter">
-    <label class="wahl"><input type="checkbox" id="f-auswahl" checked> Nur meine Regionen und Wege</label>
     <label class="wahl"><input type="checkbox" id="f-budget"> Nur im Budget</label>
-    <label class="suche">Hochschule, Stadt oder Land suchen <input type="search" id="f-text"></label>
+    <label class="suche"><span>Hochschule, Stadt oder Land suchen</span> <input type="search" id="f-text" placeholder="Uni, Stadt, Land"></label>
+  </div>
+  <div class="umschalter ansicht" role="group" aria-label="Ansicht">
+    <button type="button" data-ansicht="liste" aria-pressed="true">Liste</button>
+    <button type="button" data-ansicht="globus" aria-pressed="false">Globus</button>
   </div>
   <div class="kopfzeile">
     <div>
@@ -24,6 +31,16 @@
     </p>
   </div>
   <ol id="zeilen" class="register"></ol>
-  <p class="neben">Gebühren aus College-Contact-Profilen (2027, Bachelor), THE-Rang 2027. Lebenshaltung, Flug, Wechselkurse und die Standortnote sind Schätzungen. Förderbeträge sind Richtwerte; ob sich BAföG und Stipendien voll addieren, ist nicht geprüft. Bitte prüfe alles an der Quelle.</p>
+  <div id="globus" class="globus" hidden>
+    <div class="kugel">
+      <svg viewBox="0 0 560 560" role="img" aria-label="Globus mit den Hochschulen deiner Auswahl"></svg>
+      <p class="globus-legende"><span><i class="heimat"></i>Deine Hochschule</span><span><i class="weg"></i>Weg zur gewählten Hochschule</span></p>
+    </div>
+    <div>
+      <p class="globus-hinweis neben"></p>
+      <ol class="globus-liste"></ol>
+    </div>
+  </div>
+  <p class="neben">Gebühren aus College-Contact-Profilen (2027, Bachelor), THE-Rang 2027. Lebenshaltung, Flug, Wechselkurse und die Standortnote sind Schätzungen. Ortskoordinaten von GeoNames (CC BY 4.0), Ländergrenzen von Natural Earth; Punkte stehen auf der Stadt, nicht auf dem Campus. Förderbeträge sind Richtwerte; ob sich BAföG und Stipendien voll addieren, ist nicht geprüft. Bitte prüfe alles an der Quelle.</p>
   <button type="button" id="neu">Alle Angaben löschen</button>
 </section>

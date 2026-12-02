@@ -6,7 +6,8 @@
     "api": "node --env-file-if-exists=.env server.js",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "start": "npm run build && npm run api",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "karte": "node karte.mjs"
   },
   "repository": {
     "type": "git",
@@ -21,9 +22,15 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "astro": "^7.4.13",
-    "openai": "^7.65.0"
+    "d3-geo": "^3.1.2",
+    "openai": "^7.65.0",
+    "topojson-client": "^3.1.0"
   },
   "engines": {
     "node": ">=24.2"
+  },
+  "devDependencies": {
+    "all-the-cities": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }

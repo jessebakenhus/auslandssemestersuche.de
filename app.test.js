@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { balken, kosten, ranking, startGewichte, zusammenfuehren } from "./src/lib/ranking.js";
 import { createServer } from "./server.js";
+import { heimatOrt } from "./src/lib/karte.js";
 
 const unis = JSON.parse(await readFile(new URL("./public/unis.json", import.meta.url), "utf8"));
 const uni = (name) => unis.find((u) => u.name === name);
@@ -129,4 +130,16 @@ test("Fehlerfälle: keine Suche, Ablehnung, falsche Eingaben", async (t) => {
   assert.equal((await post("/api/chat", { messages: [{ role: "system", content: "x" }] })).status, 400);
   assert.equal((await post("/api/agreement", { modules: [], uni: { name: "X" } })).status, 400);
   assert.equal(calls.length, 3, "ungültige Eingaben erreichen die KI nicht");
+});
+
+test("Globus: jede Hochschule hat einen Ort, die Heimat steckt im Namen", async () => {
+  const orte = JSON.parse(await readFile(new URL("./public/orte.json", import.meta.url), "utf8"));
+  assert.deepEqual(unis.filter((u) => !orte.unis[u.name]).map((u) => u.name), [], "npm run karte nach Änderungen an unis.json");
+  const stadt = (name) => { const o = heimatOrt(name, orte.de); return o && [Math.round(o.lon), Math.round(o.lat)]; };
+  assert.deepEqual(stadt("Hochschule Düsseldorf"), [7, 51]);
+  assert.deepEqual(stadt("LMU München"), [12, 48]);
+  assert.deepEqual(stadt("Justus-Liebig-Universität Gießen"), [9, 51]);
+  assert.deepEqual(stadt("Martin-Luther-Universität Halle-Wittenberg"), [12, 51], "die zuerst genannte Stadt zählt");
+  assert.equal(heimatOrt("KIT", orte.de), null);
+  assert.equal(heimatOrt("", orte.de), null);
 });
