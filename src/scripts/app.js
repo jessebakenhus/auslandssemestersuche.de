@@ -208,13 +208,35 @@ function baueRegler() {
     regler.addEventListener("input", () => {
       state.gewichte[key] = Number(regler.value);
       wert.textContent = regler.value;
-      speichern();
-      zeigeZeilen();
     });
+    // Neu sortiert wird beim Loslassen, damit die Zeilen einmal ruhig an ihren Platz gleiten.
+    regler.addEventListener("change", () => { speichern(); sanft(zeigeZeilen); });
     return el("label", { className: "regler" }, el("span", { textContent: name }), regler, wert);
   }));
 }
 function zeigeRanking() { baueRegler(); zeigeZeilen(); }
+
+// Liste oder Globus; der Globus lädt d3 und die Kartendaten erst beim ersten Umschalten.
+let ansicht = "liste", globus = null, letzteZeilen = [];
+$$("[data-ansicht]").forEach((knopf) => knopf.addEventListener("click", async () => {
+  $$("[data-ansicht]").forEach((b) => b.setAttribute("aria-pressed", String(b === knopf)));
+  ansicht = knopf.dataset.ansicht;
+  $("#zeilen").hidden = ansicht === "globus";
+  $("#globus").hidden = ansicht !== "globus";
+  if (ansicht !== "globus") return;
+  try {
+    globus ??= await import("./globus.js").then((m) => m.baueGlobus($("#globus"), { euro }));
+    globus.zeige(letzteZeilen, state.profil);
+  } catch {
+    $(".globus-hinweis").textContent = "Der Globus konnte nicht geladen werden. Die Liste funktioniert weiter.";
+  }
+}));
+// Am Handy verdecken die Regler sonst den ganzen ersten Bildschirm.
+if (matchMedia("(max-width: 720px)").matches) $("#gewichtung").open = false;
+function sanft(neuZeichnen) {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return neuZeichnen();
+  document.startViewTransition(neuZeichnen);
+}
 
 const KURZ = { kosten: "Kosten", renommee: "Renommee", sprache: "Sprache", standort: "Standort", fach: "Kurse" };
 
@@ -258,6 +280,8 @@ function zeigeZeilen() {
     (!$("#f-auswahl").checked || ((!p.regionen.length || p.regionen.includes(uni.region)) && (p.weg === "beides" || p.weg === uni.weg))) &&
     (!$("#f-budget").checked || !(budget > 0) || (kosten && kosten.netto <= budget)) &&
     `${uni.name} ${uni.stadt} ${uni.land}`.toLowerCase().includes(suche));
+  letzteZeilen = sichtbar;
+  if (ansicht === "globus") globus?.zeige(sichtbar, p);
   $("#anzahl").textContent = `${sichtbar.length} von ${alle.length} Hochschulen nach Passung` + (p.abschluss === "Master" ? ". Achtung: Die vorhandenen Daten gelten für den Bachelor." : "");
   $("#l-marke").hidden = !(budget > 0);
   $("#l-ohne").hidden = budget > 0;
@@ -308,11 +332,13 @@ function zeigeZeilen() {
           uni.sprache && el("small", { textContent: `Unterricht: ${uni.sprache}` })),
         knopf));
     eintrag.dataset.name = uni.name;
+    eintrag.style.viewTransitionName = `u-${CSS.escape(uni.name)}`;
     if (offen.has(uni.name) && $("details", eintrag)) $("details", eintrag).open = true;
     return eintrag;
   }));
 }
-["#f-auswahl", "#f-budget", "#f-text"].forEach((sel) => $(sel).addEventListener("input", zeigeZeilen));
+["#f-auswahl", "#f-budget"].forEach((sel) => $(sel).addEventListener("change", () => sanft(zeigeZeilen)));
+$("#f-text").addEventListener("input", zeigeZeilen);
 $("#neu").addEventListener("click", () => {
   if (!confirm("Profil, Module, Recherche und Chat wirklich löschen?")) return;
   try { localStorage.removeItem(SPEICHER); } catch {}
