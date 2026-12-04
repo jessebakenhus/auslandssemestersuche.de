@@ -1,12 +1,13 @@
 import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
 
 export default defineConfig({
+  output: "server",
+  // Lauscht nur auf localhost; Base64-PDFs bis 30 MB.
+  adapter: node({ mode: "standalone", bodySizeLimit: 30 * 1024 * 1024 }),
+  server: { port: 3210 },
   compressHTML: true,
-  // Die Content-Security-Policy in server.js verbietet eingebettete Stile und Skripte.
+  // Die Content-Security-Policy in src/middleware.js verbietet eingebettete Stile und Skripte.
   build: { inlineStylesheets: "never" },
-  vite: {
-    build: { assetsInlineLimit: 0 },
-    // Beim Entwickeln beantwortet server.js die API. changeOrigin bleibt aus, sonst lehnt die Herkunftsprüfung ab.
-    server: { proxy: { "/api": { target: "http://127.0.0.1:3210", changeOrigin: false } } },
-  },
+  vite: { build: { assetsInlineLimit: 0 } },
 });

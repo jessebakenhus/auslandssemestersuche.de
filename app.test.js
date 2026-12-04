@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
+import { spawn } from "node:child_process";
 import { balken, kosten, ranking, startGewichte, zusammenfuehren } from "./src/lib/ranking.js";
-import { createServer } from "./server.js";
+import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
 
 const unis = JSON.parse(await readFile(new URL("./public/unis.json", import.meta.url), "utf8"));
@@ -40,14 +41,12 @@ test("Kostenbalken und Budgetmarke", () => {
   assert.deepEqual(balken(k, 0, 8000), { anteil: 62.5, foerderung: 37.5, marke: null, abstand: null });
 });
 
-async function start(t, options) {
-  const server = createServer(options);
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  t.after(() => server.close());
-  const url = `http://127.0.0.1:${server.address().port}`;
-  const post = (path, body, headers = {}) =>
-    fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
-  return { url, post };
+// Ruft die API-Route direkt auf, ohne Server.
+function start(t, { client = null } = {}) {
+  const post = (path, body, headers = {}) => antworte(new Request(`http://localhost${path}`, {
+    method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+  }), path.replace("/api/", ""), client);
+  return { post };
 }
 
 // Attrappe der API: liefert der Reihe nach vorbereitete Antworten.
@@ -63,14 +62,25 @@ const say = (text, stop_reason = "end_turn", extra = []) => ({ stop_reason, cont
 const searched = { type: "web_search_tool_result", content: [] };
 
 test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
-  const { url, post } = await start(t);
-  const html = await (await fetch(url + "/")).text();
+  // Der gebaute Astro-Server, ohne Schlüssel aus der Umgebung.
+  const port = 3290;
+  const env = { ...process.env, HOST: "127.0.0.1", PORT: String(port), OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "" };
+  const server = spawn(process.execPath, ["dist/server/entry.mjs"], { env, stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => server.kill());
+  await new Promise((ok) => server.stdout.on("data", (d) => String(d).includes(`:${port}`) && ok()));
+  const url = `http://127.0.0.1:${port}`;
+  const post = (path, body, headers = {}) =>
+    fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+
+  const seite = await fetch(url + "/");
+  assert.match(seite.headers.get("content-security-policy"), /default-src 'self'/);
+  const html = await seite.text();
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
   const skript = await fetch(url + html.match(/src="(\/_astro\/[^"]+\.js)"/)[1]);
-  assert.equal(skript.headers.get("content-type"), "text/javascript; charset=utf-8");
+  assert.match(skript.headers.get("content-type"), /^text\/javascript/);
   assert.equal((await fetch(url + "/.env")).status, 404);
   // fetch kürzt ".." selbst weg, deshalb der rohe Aufruf.
-  for (const path of ["/../server.js", "/_astro/../../server.js", "/%2e%2e/server.js"]) {
+  for (const path of ["/../package.json", "/_astro/../../package.json", "/%2e%2e/package.json"]) {
     const status = await new Promise((ok) => http.get(url, { path }, (r) => ok(r.statusCode)));
     assert.equal(status, 404, path);
   }
@@ -78,6 +88,7 @@ test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
   assert.equal((await post("/api/research", {})).status, 503);
   assert.equal((await post("/api/research", {}, { origin: "https://boese.example" })).status, 403);
   assert.equal((await post("/api/research", {}, { "content-type": "text/plain" })).status, 415);
+  assert.equal((await post("/api/unbekannt", {})).status, 404);
   const fremderHost = await new Promise((ok) => http.get(url, { headers: { host: "boese.example" } }, (r) => ok(r.statusCode)));
   assert.equal(fremderHost, 403);
 });
@@ -88,7 +99,7 @@ test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
     say("Teil 2"),
     say('{"hochschulen":[]}'),
   );
-  const { post } = await start(t, { client });
+  const { post } = start(t, { client });
   const res = await post("/api/research", { profile: {}, modules: [{ name: "Mathe" }] });
   assert.deepEqual(await res.json(), { hochschulen: [] });
   assert.equal(calls.length, 3);
@@ -108,7 +119,7 @@ test("OpenAI: Recherche mit Websuche, PDF als input_file", async (t) => {
     { status: "completed", output: [{ type: "message", content: [{ type: "refusal", refusal: "nein" }] }] },
   ];
   const client = { responses: { create: async (params) => { calls.push(structuredClone(params)); return antworten.shift(); } } };
-  const { post } = await start(t, { client });
+  const { post } = start(t, { client });
   assert.deepEqual(await (await post("/api/research", { profile: {}, modules: [] })).json(), { hochschulen: [] });
   assert.deepEqual(calls[0].tools, [{ type: "web_search" }]);
   assert.ok(!calls[0].text && calls[1].text.format.type === "json_schema" && !calls[1].tools);
@@ -121,7 +132,7 @@ test("OpenAI: Recherche mit Websuche, PDF als input_file", async (t) => {
 
 test("Fehlerfälle: keine Suche, Ablehnung, falsche Eingaben", async (t) => {
   const { client, calls } = fake(say("aus dem Gedächtnis"), say("", "refusal"), say("kein JSON"));
-  const { post } = await start(t, { client });
+  const { post } = start(t, { client });
   const chat = { profile: {}, messages: [{ role: "user", content: "Hallo" }] };
   assert.equal((await post("/api/research", {})).status, 502);
   assert.equal((await post("/api/chat", chat)).status, 502);

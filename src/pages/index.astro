@@ -4,15 +4,16 @@ import Fragen from "../components/Fragen.astro";
 import Module from "../components/Module.astro";
 import Recherche from "../components/Recherche.astro";
 import Ranking from "../components/Ranking.astro";
+import Globus from "../components/Globus.astro";
 import Vorschau from "../components/Vorschau.astro";
 
-const schritte = ["Fragen", "Modulhandbuch", "Recherche", "Ranking und Tabelle"];
+const schritte = ["Fragen", "Module", "Recherche", "Ranking"];
 ---
 
 <Layout>
-  <nav aria-label="Schritte">
+  <nav slot="schritte" aria-label="Schritte">
     <ol id="schritte">
-      {schritte.map((name, i) => <li><button type="button" data-ziel={i + 1}><b>{i + 1}</b>{name}</button></li>)}
+      {schritte.map((name, i) => <li><button type="button" data-ziel={i + 1}>{name}</button></li>)}
     </ol>
   </nav>
 
@@ -21,6 +22,7 @@ const schritte = ["Fragen", "Modulhandbuch", "Recherche", "Ranking und Tabelle"]
   <Recherche />
   <Ranking />
 
+  <Globus slot="globus" />
   <Vorschau slot="dialog" />
 </Layout>
 
