@@ -1,6 +1,6 @@
 // Die API. Der Schlüssel wird zur Laufzeit gelesen und landet nie im Build oder im Browser.
 import { getSecret } from "astro:env/server";
-import { antworte, makeClient } from "../../lib/api.js";
+import { antworte, makeClient } from "../lib/api.js";
 
 // shortcut: nur Zugangsdaten aus der Umgebung; für Profile aus `ant auth login` hier erweitern.
 const client = makeClient({

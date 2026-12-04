@@ -1,5 +1,6 @@
 // Nur lokale Aufrufe: sonst könnten fremde Webseiten auf Kosten des Schlüssels anfragen.
-export async function onRequest({ request }, next) {
+export async function onRequest({ request, isPrerendered }, next) {
+  if (isPrerendered) return next(); // beim statischen Bauen gibt es keinen Aufrufer
   const host = request.headers.get("host") ?? "";
   const origin = request.headers.get("origin");
   const fremd = !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (origin && origin !== `http://${host}`);

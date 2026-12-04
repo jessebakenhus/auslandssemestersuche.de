@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "app", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3210 }
+    { "name": "app", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3210 },
+    { "name": "pages", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "3211", "--bind", "127.0.0.1", "--directory", "dist-pages"], "port": 3211 }
   ]
 }

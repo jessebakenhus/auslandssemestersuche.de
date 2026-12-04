@@ -1,0 +1,33 @@
+# Veröffentlicht die Version ohne KI auf GitHub Pages. Startet nur von Hand, nie beim Pushen oder Mergen.
+name: Auf GitHub Pages veröffentlichen
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Impressum ausgefüllt?
+        run: |
+          if grep -rl "AUSFÜLLEN" dist-pages; then
+            echo "::error::Trage zuerst deine Angaben in src/lib/betreiber.js ein."
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-pages
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -93,6 +93,14 @@ test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
   assert.equal(fremderHost, 403);
 });
 
+test("GitHub Pages: statisch, ohne KI und ohne Eingebettetes", async () => {
+  const html = await readFile(new URL("./dist-pages/index.html", import.meta.url), "utf8");
+  assert.match(html, /<body class="ohne-ki"/);
+  assert.equal(html.match(/<li><button type="button" data-ziel/g).length, 3, "nur der Schritt Recherche ist ausgeblendet");
+  assert.match(html, /http-equiv="content-security-policy"/);
+  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
+});
+
 test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
   const { client, calls } = fake(
     say("Teil 1 ", "pause_turn", [searched]),
