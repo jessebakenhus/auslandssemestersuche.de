@@ -32,7 +32,7 @@ Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene M
 
 | Datei | Inhalt |
 |---|---|
-| `src/pages/api/[route].js` | API-Endpunkt, liest den Schlüssel zur Laufzeit |
+| `src/api/route.js` | API-Endpunkt, liest den Schlüssel zur Laufzeit |
 | `src/lib/api.js` | prüft Eingaben, ruft die KI, übersetzt Fehler |
 | `src/lib/ai.js` | die vier KI-Aufrufe, für Claude und OpenAI |
 | `src/middleware.js` | nimmt nur lokale Aufrufe an, setzt CSP |
@@ -45,5 +45,18 @@ Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene M
 ## Vor einer Veröffentlichung
 
 - `public/unis.json` enthält Gebühren aus College-Contact-Profilen und THE-Ränge. Nutzungsrechte klären, auch bevor das Repository öffentlich wird.
-- Der Server ist nur für den eigenen Rechner gebaut: Anmeldung, Mengenbegrenzung, Impressum und Datenschutzerklärung fehlen.
+- Der Server mit KI ist nur für den eigenen Rechner gebaut: Anmeldung und Mengenbegrenzung fehlen.
 - Fördersätze entsprechen dem HSD-Stand (Erasmus+ 2026/27, PROMOS 2027).
+
+## GitHub Pages
+
+`npm run build:pages` baut eine statische Version ohne KI nach `dist-pages/`. Veröffentlicht wird sie nur von Hand:
+
+1. Nutzungsrechte klären (siehe oben) und Angaben in `src/lib/betreiber.js` eintragen.
+2. Auf GitHub unter Settings → Pages als Quelle „GitHub Actions“ wählen und die Domain `auslandssemestersuche.de` eintragen.
+3. Bei Strato die DNS-Einträge setzen. MX-Einträge bleiben, sonst kommen keine E-Mails mehr an.
+   - A: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - AAAA: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+   - CNAME für `www`: `jessebakenhus.github.io`
+4. Unter Actions „Auf GitHub Pages veröffentlichen“ starten.
+5. Sobald GitHub das Zertifikat ausgestellt hat, unter Settings → Pages „Enforce HTTPS“ einschalten.

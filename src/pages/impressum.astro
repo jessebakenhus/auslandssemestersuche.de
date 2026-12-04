@@ -1,0 +1,14 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { betreiber as b } from "../lib/betreiber.js";
+---
+
+<Layout titel="Impressum">
+  <article class="text">
+    <h2>Impressum</h2>
+    <p>Angaben gemäß § 5 DDG</p>
+    <p>{b.name}<br>{b.strasse}<br>{b.ort}</p>
+    <p>E-Mail: <a href={`mailto:${b.email}`}>{b.email}</a></p>
+    <p><a href="/">Zurück zur Suche</a></p>
+  </article>
+</Layout>

@@ -1,0 +1,20 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { betreiber as b } from "../lib/betreiber.js";
+---
+
+<Layout titel="Datenschutz">
+  <article class="text">
+    <h2>Datenschutz</h2>
+    <h3>Verantwortlich</h3>
+    <p>{b.name}, {b.strasse}, {b.ort}, <a href={`mailto:${b.email}`}>{b.email}</a></p>
+    <h3>Deine Angaben</h3>
+    <p>Was du in die Suche einträgst, speichert dein Browser auf deinem Gerät (localStorage), damit es beim nächsten Besuch noch da ist. Es wird nicht an mich oder andere übertragen. Mit „Alle Angaben löschen“ im Ranking entfernst du es. Rechtsgrundlage für das Speichern ist § 25 Abs. 2 Nr. 2 TDDDG.</p>
+    <p>Die Seite setzt keine Cookies, zählt keine Besuche und lädt keine Inhalte von anderen Anbietern.</p>
+    <h3>Hosting</h3>
+    <p>Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub speichert beim Aufruf deine IP-Adresse aus Sicherheitsgründen. Rechtsgrundlage ist mein berechtigtes Interesse an einer sicher erreichbaren Seite (Art. 6 Abs. 1 lit. f DSGVO). Mehr dazu steht in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+    <h3>Deine Rechte</h3>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+    <p><a href="/">Zurück zur Suche</a></p>
+  </article>
+</Layout>

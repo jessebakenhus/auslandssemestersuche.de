@@ -390,11 +390,13 @@ zeigeReise();
 zeigeChat();
 zeigeModule();
 try {
-  [basis, { ki }] = await Promise.all(["unis.json", "api/status"].map(async (url) => {
+  const lade = async (url) => {
     const antwort = await fetch(url);
     if (!antwort.ok) throw new Error(url);
     return antwort.json();
-  }));
+  };
+  // Auf GitHub Pages gibt es keine API.
+  [basis, { ki }] = await Promise.all([lade("unis.json"), import.meta.env.PUBLIC_OHNE_KI ? { ki: false } : lade("api/status")]);
 } catch {
   $("main").prepend(el("p", { className: "fehler", role: "alert", textContent: "Die Daten konnten nicht geladen werden. Läuft der Server?" }));
 }

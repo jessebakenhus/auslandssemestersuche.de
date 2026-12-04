@@ -4,8 +4,9 @@
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "build:pages": "PUBLIC_OHNE_KI=1 npm run build",
     "start": "npm run build && node --env-file-if-exists=.env dist/server/entry.mjs",
-    "test": "npm run build && node --test",
+    "test": "npm run build && npm run build:pages && node --test",
     "karte": "node karte.mjs"
   },
   "repository": {

@@ -7,7 +7,7 @@
   --leiste: 72px; --kurve: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden], .ohne-ki :is([data-nur-ki], .ki-aus) { display: none !important; }
 html { scroll-padding-top: calc(var(--leiste) + 16px); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.5 "Schibsted Grotesk Variable", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 h1, h2, h3, legend, strong, .name { font-weight: 700; }
@@ -28,8 +28,12 @@ code { font-size: .9em; }
 #schritte { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
 #schritte button { border-color: transparent; }
 #schritte button[aria-current] { background: var(--rosa); color: var(--text); }
-.huelle { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 38vw, 640px); }
+.huelle:has(.globus) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 38vw, 640px); }
 main { width: 100%; max-width: 880px; margin: 0 auto; padding: 48px 40px 80px; }
+
+footer { display: flex; gap: 24px; margin-top: 64px; font-size: 14px; }
+footer a { padding: 12px 0; }
+.text { max-width: 64ch; }
 
 /* Bedienelemente */
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -180,9 +184,9 @@ dialog form { margin-top: 12px; }
   html { scroll-padding: 80px 0 88px; }
   /* Schritte als Leiste am unteren Rand, in Reichweite des Daumens. */
   .leiste nav { position: fixed; inset: auto 0 0; z-index: 3; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--linie); view-transition-name: schritte; }
-  #schritte { display: grid; grid-template-columns: repeat(4, 1fr); }
+  #schritte { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   #schritte button { width: 100%; padding-inline: 4px; font-size: 15px; }
-  .huelle { grid-template-columns: minmax(0, 1fr); }
+  .huelle:has(.globus) { grid-template-columns: minmax(0, 1fr); }
   main { max-width: none; padding: 32px 16px 120px; }
 
   .globus { display: none; position: relative; top: 0; height: auto; padding: 24px 16px; }

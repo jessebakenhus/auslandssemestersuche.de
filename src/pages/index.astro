@@ -13,7 +13,7 @@ const schritte = ["Fragen", "Module", "Recherche", "Ranking"];
 <Layout>
   <nav slot="schritte" aria-label="Schritte">
     <ol id="schritte">
-      {schritte.map((name, i) => <li><button type="button" data-ziel={i + 1}>{name}</button></li>)}
+      {schritte.map((name, i) => <li data-nur-ki={name === "Recherche" || undefined}><button type="button" data-ziel={i + 1}>{name}</button></li>)}
     </ol>
   </nav>
 
