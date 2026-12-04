@@ -9,17 +9,9 @@ npm install
 npm start
 ```
 
-Dann http://localhost:3210 öffnen. `npm start` baut die Seite mit Astro und startet den Server. Tests: `npm test`
+Dann http://localhost:3210 öffnen. `npm start` baut die App mit Astro und startet den Node-Server aus `dist/server/`. Tests: `npm test`
 
-Beim Entwickeln laufen zwei Befehle nebeneinander, die Seite lädt dann unter http://localhost:4321 selbst neu:
-
-```bash
-npm run api
-```
-
-```bash
-npm run dev
-```
+Beim Entwickeln reicht `npm run dev` (ebenfalls Port 3210): Seite und API laufen in einem Prozess, die Seite lädt bei Änderungen selbst neu.
 
 `npm run dev` nicht mit `--host` ins Netzwerk öffnen: Sonst können andere Geräte über deinen API-Schlüssel anfragen.
 
@@ -40,8 +32,10 @@ Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene M
 
 | Datei | Inhalt |
 |---|---|
-| `server.js` | liefert die gebaute Seite (`dist/`) aus, prüft Eingaben, nimmt nur lokale Aufrufe an |
-| `ai.js` | die vier KI-Aufrufe, für Claude und OpenAI |
+| `src/pages/api/[route].js` | API-Endpunkt, liest den Schlüssel zur Laufzeit |
+| `src/lib/api.js` | prüft Eingaben, ruft die KI, übersetzt Fehler |
+| `src/lib/ai.js` | die vier KI-Aufrufe, für Claude und OpenAI |
+| `src/middleware.js` | nimmt nur lokale Aufrufe an, setzt CSP |
 | `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine, je Schritt eine Komponente |
 | `src/scripts/app.js` | Verhalten im Browser |
 | `src/lib/ranking.js` | Kosten und Ranking |

@@ -59,7 +59,7 @@ async function mitStatus(knopf, status, text, arbeit) {
 function zeige(schritt, fokus = true) {
   state.schritt = schritt;
   speichern();
-  document.body.classList.toggle("kompakt", schritt > 1);
+  document.body.dataset.schrittOffen = schritt;
   $$("[data-schritt]").forEach((s) => { s.hidden = Number(s.dataset.schritt) !== schritt; });
   $$("#schritte button").forEach((b) => {
     if (Number(b.dataset.ziel) === schritt) b.setAttribute("aria-current", "step");
@@ -87,6 +87,7 @@ function profilUebernehmen(neu) {
   if (String(state.profil.ziele) !== zieleVorher) state.gewichte = startGewichte(state.profil.ziele);
   speichern();
   zeigeReise();
+  zeigeZeilen(); // der Globus zeigt schon beim Ausfüllen, wer vorn liegt
 }
 // Eckdaten im Kopf, nur was schon eingetragen ist.
 function zeigeReise() {
@@ -113,7 +114,7 @@ $$("[data-modus]").forEach((knopf) => knopf.addEventListener("click", () => {
 
 function zeigeChat() {
   $("#verlauf").replaceChildren(...state.chat.map((m) =>
-    el("li", {}, el("strong", { textContent: m.role === "user" ? "Du" : "KI" }), el("p", { textContent: m.content }))));
+    el("li", { className: m.role === "user" ? "ich" : "" }, el("strong", { textContent: m.role === "user" ? "Du" : "KI" }), el("p", { textContent: m.content }))));
 }
 $("#chatform").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -216,23 +217,24 @@ function baueRegler() {
 }
 function zeigeRanking() { baueRegler(); zeigeZeilen(); }
 
-// Liste oder Globus; der Globus lädt d3 und die Kartendaten erst beim ersten Umschalten.
-let ansicht = "liste", globus = null, letzteZeilen = [];
-$$("[data-ansicht]").forEach((knopf) => knopf.addEventListener("click", async () => {
-  $$("[data-ansicht]").forEach((b) => b.setAttribute("aria-pressed", String(b === knopf)));
-  ansicht = knopf.dataset.ansicht;
-  $("#zeilen").hidden = ansicht === "globus";
-  $("#globus").hidden = ansicht !== "globus";
-  if (ansicht !== "globus") return;
-  try {
-    globus ??= await import("./globus.js").then((m) => m.baueGlobus($("#globus"), { euro }));
-    globus.zeige(letzteZeilen, state.profil);
-  } catch {
-    $(".globus-hinweis").textContent = "Der Globus konnte nicht geladen werden. Die Liste funktioniert weiter.";
-  }
-}));
+let globus = null;
+// Am Handy teilen sich Liste und Globus den Platz, sonst stehen sie nebeneinander.
+function setzeAnsicht(ansicht) {
+  document.body.dataset.ansicht = ansicht;
+  $$("button[data-ansicht]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ansicht === ansicht)));
+}
+$$("button[data-ansicht]").forEach((knopf) => knopf.addEventListener("click", () => setzeAnsicht(knopf.dataset.ansicht)));
+$("#ziel-oeffnen").addEventListener("click", (e) => {
+  zeige(4, false);
+  setzeAnsicht("liste");
+  const details = $$(".eintrag").find((z) => z.dataset.name === e.currentTarget.dataset.name)?.firstElementChild;
+  if (!details) return;
+  details.open = true;
+  $("summary", details).focus({ preventScroll: true });
+  details.scrollIntoView({ block: "start" });
+});
 // Am Handy verdecken die Regler sonst den ganzen ersten Bildschirm.
-if (matchMedia("(max-width: 720px)").matches) $("#gewichtung").open = false;
+if (matchMedia("(max-width: 1080px)").matches) $("#gewichtung").open = false;
 function sanft(neuZeichnen) {
   if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return neuZeichnen();
   document.startViewTransition(neuZeichnen);
@@ -240,35 +242,34 @@ function sanft(neuZeichnen) {
 
 const KURZ = { kosten: "Kosten", renommee: "Renommee", sprache: "Sprache", standort: "Standort", fach: "Kurse" };
 
-// Jeder Betrag sieht gleich aus: Eigenanteil, Abstand zum Budget, Balken mit Budgetmarke, Rechnung.
-function kostenTeile(k, skala) {
-  if (!k) return { zahl: el("span", { className: "neben", textContent: "Kosten unbekannt" }), abstand: null, details: [] };
+// Jeder Betrag sieht gleich aus: Eigenanteil, Balken mit Budgetmarke, Abstand zum Budget.
+function kostenBlock(k, skala) {
+  if (!k) return el("span", { className: "kosten neben", textContent: "Kosten unbekannt" });
   const b = balken(k, Number(state.profil.budget), skala);
   const stueck = (klasse, stil, wert) => {
     const teil = el("span", { className: klasse });
     teil.style[stil] = `${wert}%`;
     return teil;
   };
-  const abstand = b.abstand === null ? null : el("span", {
-    className: b.abstand < 0 ? "fehler" : "",
-    textContent: b.abstand === 0 ? "Genau im Budget" : `${euro(Math.abs(b.abstand))} ${b.abstand < 0 ? "über" : "unter"} Budget`,
-  });
-  const grafik = el("div", { className: "balken", ariaHidden: "true" },
-    stueck("anteil", "width", b.anteil), stueck("foerderung", "width", b.foerderung),
-    b.marke !== null && stueck("marke", "left", b.marke));
-  const teile = [["Studiengebühr", k.gebuehr], [`Leben (${k.monate} Monate)`, k.leben], ["Flug", k.flug], ["Erasmus+", -k.erasmus], ["PROMOS", -k.promos], ["Auslands-BAföG", -k.bafoeg]];
-  const foerderung = k.brutto - k.netto;
-  return {
-    zahl: el("strong", { className: "zahl", textContent: euro(k.netto) }),
-    abstand,
-    details: [
-      grafik,
-      el("small", { textContent: `Gesamt ${euro(k.brutto)}, ${foerderung ? `Förderung ${euro(foerderung)}` : "keine Förderung eingerechnet"}` }),
-      el("details", {}, el("summary", { textContent: "Rechnung" }),
-        el("ul", {}, ...teile.filter(([, v]) => v).map(([name, v]) =>
-          el("li", {}, el("span", { textContent: name }), el("span", { textContent: `${v < 0 ? "− " : ""}${euro(Math.abs(v))}` }))))),
-    ],
-  };
+  return el("span", { className: "kosten" },
+    el("strong", { className: "zahl", textContent: euro(k.netto) }),
+    el("span", { className: "balken", ariaHidden: "true" },
+      stueck("anteil", "width", b.anteil), stueck("foerderung", "width", b.foerderung),
+      b.marke !== null && stueck("marke", "left", b.marke)),
+    b.abstand !== null && el("small", {
+      className: b.abstand < 0 ? "fehler" : "",
+      textContent: b.abstand === 0 ? "Genau im Budget" : `${euro(Math.abs(b.abstand))} ${b.abstand < 0 ? "über" : "unter"} Budget`,
+    }));
+}
+// Paare aus Name und Wert; leere Werte fallen weg.
+const paare = (klasse, liste) => el("dl", { className: klasse }, ...liste.filter(([, wert]) => wert).map(([name, wert]) =>
+  el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
+function rechnung(k) {
+  if (!k) return null;
+  const betrag = (v) => v && `${v < 0 ? "− " : ""}${euro(Math.abs(v))}`;
+  return paare("rechnung", [["Studiengebühr", betrag(k.gebuehr)], [`Leben (${k.monate} Monate)`, betrag(k.leben)], ["Flug", betrag(k.flug)],
+    ["Gesamt", euro(k.brutto)], ["Erasmus+", betrag(-k.erasmus)], ["PROMOS", betrag(-k.promos)], ["Auslands-BAföG", betrag(-k.bafoeg)],
+    ["Dein Anteil", euro(k.netto)]]);
 }
 
 function zeigeZeilen() {
@@ -280,8 +281,7 @@ function zeigeZeilen() {
     (!$("#f-auswahl").checked || ((!p.regionen.length || p.regionen.includes(uni.region)) && (p.weg === "beides" || p.weg === uni.weg))) &&
     (!$("#f-budget").checked || !(budget > 0) || (kosten && kosten.netto <= budget)) &&
     `${uni.name} ${uni.stadt} ${uni.land}`.toLowerCase().includes(suche));
-  letzteZeilen = sichtbar;
-  if (ansicht === "globus") globus?.zeige(sichtbar, p);
+  globus?.zeige(sichtbar, p);
   $("#anzahl").textContent = `${sichtbar.length} von ${alle.length} Hochschulen nach Passung` + (p.abschluss === "Master" ? ". Achtung: Die vorhandenen Daten gelten für den Bachelor." : "");
   $("#l-marke").hidden = !(budget > 0);
   $("#l-ohne").hidden = budget > 0;
@@ -300,37 +300,32 @@ function zeigeZeilen() {
   // Aufgeklappte Rechnungen bleiben beim Neuzeichnen offen.
   const offen = new Set($$("#zeilen details[open]").map((d) => d.closest(".eintrag").dataset.name));
   $("#zeilen").replaceChildren(...sichtbar.map(({ uni, kosten, passung, staerken, unbekannt }, i) => {
-    const knopf = el("button", { type: "button", textContent: "Vorschau", ariaLabel: `Learning Agreement für ${uni.name}` });
+    const knopf = el("button", { type: "button", textContent: "Learning Agreement", ariaLabel: `Learning Agreement für ${uni.name}` });
     knopf.addEventListener("click", () => oeffneVorschau(uni));
     const eigene = unbekannt.filter((k) => !oben.has(k));
     const partner = uni.weg === "Partner";
-    const k = kostenTeile(kosten, skala);
-    // Registereintrag wie im Atlas: Name, Punktlinie, Eigenanteil.
-    const eintrag = el("li", { className: "eintrag" },
+    const kopf = el("summary", {},
       el("span", { className: "nr", textContent: String(i + 1) }),
-      el("div", {},
-        el("div", { className: "zeile" },
-          el("span", { className: `zeichen${partner ? " partner" : ""}`, ariaHidden: "true" }),
-          el("strong", { className: "name", textContent: uni.name }),
-          el("span", { className: "punkte", ariaHidden: "true" }),
-          k.zahl),
-        el("div", { className: "unter" },
-          el("span", { textContent: `${uni.stadt}, ${uni.land} · ${partner ? "Partnerhochschule" : uni.weg}${uni.recherchiert ? ", recherchiert (ungeprüft)" : ""}` }),
-          k.abstand),
-        ...k.details,
-        uni.notiz && el("small", { textContent: uni.notiz }),
-        uni.fachText && el("small", { textContent: uni.fachText }),
-        link(uni.quelle, "Quelle")),
+      el("span", { className: "wer" },
+        el("strong", { className: "name", textContent: uni.name }),
+        el("small", { textContent: `${uni.stadt}, ${uni.land} · ${partner ? "Partnerhochschule" : uni.weg}${uni.recherchiert ? ", recherchiert (ungeprüft)" : ""}` })),
+      kostenBlock(kosten, skala),
+      el("span", { className: "pass" }, el("strong", { textContent: String(passung) }), el("small", { textContent: "Passung" })));
+    kopf.addEventListener("click", () => globus?.waehle(uni.name));
+    const eintrag = el("li", { className: "eintrag" }, el("details", {}, kopf,
       el("div", { className: "mehr" },
-        el("span", { className: "pass" }, el("strong", { textContent: String(passung) }), "von 100 Passung"),
-        staerken.length > 0 && el("small", { textContent: `Stärken: ${staerken.map((s) => KURZ[s]).join(", ")}` }),
-        eigene.length > 0 && el("small", { textContent: `Ohne Daten: ${eigene.map((s) => KURZ[s]).join(", ")}` }),
-        el("p", {},
-          `THE-Rang ${uni.the || "unbekannt"}`,
-          uni.theHinweis && el("small", { textContent: uni.theHinweis }),
-          el("small", { textContent: `Nachweis: ${uni.nachweis || "unbekannt"}` }),
-          uni.sprache && el("small", { textContent: `Unterricht: ${uni.sprache}` })),
-        knopf));
+        rechnung(kosten),
+        el("div", {},
+          paare("fakten", [
+            ["Stärken", staerken.map((s) => KURZ[s]).join(", ")],
+            ["Ohne Daten", eigene.map((s) => KURZ[s]).join(", ")],
+            ["THE-Rang", `${uni.the || "unbekannt"}${uni.theHinweis ? ` (${uni.theHinweis})` : ""}`],
+            ["Nachweis", uni.nachweis || "unbekannt"],
+            ["Unterricht", uni.sprache],
+          ]),
+          uni.notiz && el("p", { textContent: uni.notiz }),
+          uni.fachText && el("p", { textContent: uni.fachText }),
+          el("p", { className: "taten" }, knopf, link(uni.quelle, "Quelle"))))));
     eintrag.dataset.name = uni.name;
     eintrag.style.viewTransitionName = `u-${CSS.escape(uni.name)}`;
     if (offen.has(uni.name) && $("details", eintrag)) $("details", eintrag).open = true;
@@ -406,3 +401,10 @@ try {
 $$(".ki-aus").forEach((hinweis) => { hinweis.hidden = ki; });
 $$("[data-ki]").forEach((knopf) => { knopf.disabled = !ki; });
 zeige(state.schritt, false);
+// Der Globus lädt d3 und die Kartendaten erst, wenn die Seite schon bedienbar ist.
+try {
+  globus = await import("./globus.js").then((m) => m.baueGlobus($("#globus"), { euro }));
+  zeigeZeilen();
+} catch {
+  $(".globus-hinweis").textContent = "Der Globus konnte nicht geladen werden. Das Ranking funktioniert weiter.";
+}

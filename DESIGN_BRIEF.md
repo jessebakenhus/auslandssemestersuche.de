@@ -2,9 +2,9 @@
 
 ## Vorbild und Stimmung
 
-- **Schweizer Fahrplan:** strenges Raster, kräftige Linien statt Kästen, große gleich breite Ziffern, jede Hochschule eine Zeile wie eine Verbindung.
-- **Reiseatlas:** Kartenpapier, Höhenlinien, das Register eines Atlas mit Punktlinien vom Ort zur Zahl.
-- Stimmung: genau und verlässlich, mit etwas Fernweh. Man soll Kosten in drei Sekunden vergleichen können.
+- **Karten-App:** links arbeiten, rechts der Globus. Er steht neben jedem Schritt und zeigt sofort, welche Hochschule vorn liegt.
+- **Plakat in zwei Farben:** flächiges Rosa und Tiefgrün auf Weiß, eine kräftige Grotesk (Schibsted Grotesk, selbst gehostet).
+- Stimmung: frisch, klar, verlässlich. Man soll Kosten in drei Sekunden vergleichen können.
 
 ## Verbotsliste
 
@@ -21,7 +21,7 @@
 ## Format
 
 - Medium: Web-App (Astro), Desktop 1280 px und Handy 390 px
-- Ausgabe: HTML-Entwürfe in `entwurf/`, gezeigt wird Schritt 4 (Ranking mit Kostenbalken)
+- Ausgabe: die App selbst; `entwurf/` enthält die früheren Entwürfe (Fahrplan, Atlas, Globus)
 - Schriften: nur auf dem Gerät vorhandene oder später selbst gehostete (die CSP erlaubt keine fremden Quellen)
 
 ## Zielgruppe

@@ -1,29 +1,31 @@
 ---
+import "@fontsource-variable/schibsted-grotesk";
 import "../styles/global.css";
-import Hoehenlinien from "../components/Hoehenlinien.astro";
 ---
 
 <!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Auslandssemestersuche</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body>
-  <header class="kopf innen">
-    <div class="blatt">
-      <Hoehenlinien />
-      <h1>Auslands&shy;semester&shy;suche</h1>
-      <p>Vergleiche Hochschulen nach Kosten, Förderung und deinen Zielen</p>
-      <dl id="reise" hidden></dl>
-    </div>
+<body data-schritt-offen="1" data-ansicht="liste">
+  <header class="leiste">
+    <h1><img src="/icon.svg" alt="" width="36" height="36">Auslandssemestersuche</h1>
+    <slot name="schritte" />
   </header>
 
-  <main class="innen">
-    <slot />
-  </main>
+  <div class="huelle">
+    <main>
+      <slot />
+    </main>
+    <slot name="globus" />
+  </div>
 
   <slot name="dialog" />
 </body>
