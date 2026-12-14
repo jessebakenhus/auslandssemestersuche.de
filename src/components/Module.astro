@@ -1,17 +1,13 @@
 ---
-import KiAus from "./KiAus.astro";
 const ohneKi = import.meta.env.PUBLIC_OHNE_KI;
 ---
 
 <section data-schritt="2" aria-labelledby="h-module" hidden>
-  <h2 id="h-module" tabindex="-1">{ohneKi ? "Deine Module" : "Modulhandbuch"}</h2>
-  <div data-nur-ki>
-  <p>Lade dein Modulhandbuch als PDF hoch (bis 20 MB). Die Datei geht zur Auswertung an den KI-Dienst (OpenAI oder Anthropic).</p>
+  <h2 id="h-module" tabindex="-1">Modulhandbuch</h2>
+  <p>Lade dein Modulhandbuch als PDF hoch (bis 20 MB). Die Datei wird nur in deinem Browser gelesen und nicht hochgeladen. Prüfe die erkannten Module, nicht jedes Handbuch wird vollständig erkannt.</p>
   <label for="pdf">Modulhandbuch (PDF)</label>
-  <input id="pdf" type="file" accept="application/pdf" data-ki>
-  <KiAus />
+  <input id="pdf" type="file" accept="application/pdf">
   <p class="status" role="status" id="pdf-status"></p>
-  </div>
   <h3>Welche Module willst du im Ausland ersetzen?</h3>
   <ul id="module" class="liste"></ul>
   <form id="modulform">

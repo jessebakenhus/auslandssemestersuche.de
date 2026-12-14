@@ -1,6 +1,5 @@
 ---
 import Auswahl from "./Auswahl.astro";
-import KiAus from "./KiAus.astro";
 
 const sprachen = ["Englisch", "Deutsch", "Spanisch", "Französisch"].map((s) => [s, s]);
 const regionen = [["Europa", "Europa"], ["Nordamerika", "Nordamerika"], ["Ozeanien", "Australien und Neuseeland"], ["Asien", "Asien und Naher Osten"]];
@@ -16,23 +15,6 @@ const ziele = [
 <section data-schritt="1" aria-labelledby="h-fragen">
   <h2 id="h-fragen" tabindex="-1">Deine Zahlen und Ziele</h2>
   <p class="einstieg">Vergleiche Hochschulen nach Kosten, Förderung und deinen Zielen. Das Ranking rechnet mit jeder Antwort neu.</p>
-  <div class="umschalter" data-nur-ki role="group" aria-label="Eingabeart">
-    <button type="button" data-modus="fragen" aria-pressed="true">Fragen zum Auswählen</button>
-    <button type="button" data-modus="chat" aria-pressed="false">Freier Chat</button>
-  </div>
-
-  <div id="chat" hidden>
-    <p class="neben">Erzähl frei, was du vorhast. Deine Angaben landen auch in den Fragen. Chat und Profil gehen dafür an den KI-Dienst (OpenAI oder Anthropic).</p>
-    <ol id="verlauf" aria-live="polite"></ol>
-    <KiAus />
-    <form id="chatform">
-      <label for="eingabe">Deine Nachricht</label>
-      <textarea id="eingabe" rows="3" maxlength="4000" required></textarea>
-      <button class="haupt" data-ki>Senden</button>
-      <span class="status" role="status"></span>
-    </form>
-  </div>
-
   <form id="profil">
     <fieldset>
       <legend>Dein Studium</legend>
@@ -90,5 +72,5 @@ const ziele = [
       </div>
     </fieldset>
   </form>
-  <button type="button" class="haupt" data-ziel="2">{import.meta.env.PUBLIC_OHNE_KI ? "Weiter zu den Modulen" : "Weiter zum Modulhandbuch"}</button>
+  <button type="button" class="haupt" data-ziel="2">Weiter zum Modulhandbuch</button>
 </section>

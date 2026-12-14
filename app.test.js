@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { balken, kosten, ranking, startGewichte, zusammenfuehren } from "./src/lib/ranking.js";
 import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
+import { leseModule } from "./src/lib/modulhandbuch.js";
 
 const unis = JSON.parse(await readFile(new URL("./public/unis.json", import.meta.url), "utf8"));
 const uni = (name) => unis.find((u) => u.name === name);
@@ -118,12 +119,11 @@ test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
   assert.ok(!calls[2].tools && calls[2].output_config.format);
 });
 
-test("OpenAI: Recherche mit Websuche, PDF als input_file", async (t) => {
+test("OpenAI: Recherche mit Websuche", async (t) => {
   const calls = [];
   const antworten = [
     { status: "completed", output: [{ type: "web_search_call", status: "completed" }, { type: "message", content: [{ type: "output_text", text: "Notizen" }] }] },
     { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: '{"hochschulen":[]}' }] }] },
-    { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: '{"module":[]}' }] }] },
     { status: "completed", output: [{ type: "message", content: [{ type: "refusal", refusal: "nein" }] }] },
   ];
   const client = { responses: { create: async (params) => { calls.push(structuredClone(params)); return antworten.shift(); } } };
@@ -132,23 +132,19 @@ test("OpenAI: Recherche mit Websuche, PDF als input_file", async (t) => {
   assert.deepEqual(calls[0].tools, [{ type: "web_search" }]);
   assert.ok(!calls[0].text && calls[1].text.format.type === "json_schema" && !calls[1].tools);
   assert.equal(calls[1].input[0].content, "Notizen");
-  assert.equal((await post("/api/modules", { pdf: "JVBERi0x" })).status, 200);
-  assert.equal(calls[2].input[0].content[0].file_data, "data:application/pdf;base64,JVBERi0x");
-  const chat = { profile: {}, messages: [{ role: "user", content: "Hallo" }] };
-  assert.equal((await post("/api/chat", chat)).status, 502, "Ablehnung wird gemeldet");
+  assert.equal((await post("/api/research", { profile: {}, modules: [] })).status, 502, "Ablehnung wird gemeldet");
 });
 
 test("Fehlerfälle: keine Suche, Ablehnung, falsche Eingaben", async (t) => {
-  const { client, calls } = fake(say("aus dem Gedächtnis"), say("", "refusal"), say("kein JSON"));
+  const { client, calls } = fake(say("aus dem Gedächtnis"), say("", "refusal"), say("Notizen", "end_turn", [searched]), say("kein JSON"));
   const { post } = start(t, { client });
-  const chat = { profile: {}, messages: [{ role: "user", content: "Hallo" }] };
+  const agreement = { profile: {}, modules: [{ name: "Mathe" }], uni: { name: "X" } };
   assert.equal((await post("/api/research", {})).status, 502);
-  assert.equal((await post("/api/chat", chat)).status, 502);
-  assert.equal((await post("/api/chat", chat)).status, 502);
-  assert.equal((await post("/api/modules", { pdf: "aGFsbG8=" })).status, 400);
-  assert.equal((await post("/api/chat", { messages: [{ role: "system", content: "x" }] })).status, 400);
+  assert.equal((await post("/api/agreement", agreement)).status, 502);
+  assert.equal((await post("/api/research", {})).status, 502, "kein JSON");
   assert.equal((await post("/api/agreement", { modules: [], uni: { name: "X" } })).status, 400);
-  assert.equal(calls.length, 3, "ungültige Eingaben erreichen die KI nicht");
+  for (const weg of ["chat", "modules"]) assert.equal((await post(`/api/${weg}`, {})).status, 404, `${weg} läuft ohne KI`);
+  assert.equal(calls.length, 4, "ungültige Eingaben erreichen die KI nicht");
 });
 
 test("Globus: jede Hochschule hat einen Ort, die Heimat steckt im Namen", async () => {
@@ -161,4 +157,45 @@ test("Globus: jede Hochschule hat einen Ort, die Heimat steckt im Namen", async 
   assert.deepEqual(stadt("Martin-Luther-Universität Halle-Wittenberg"), [12, 51], "die zuerst genannte Stadt zählt");
   assert.equal(heimatOrt("KIT", orte.de), null);
   assert.equal(heimatOrt("", orte.de), null);
+});
+
+test("Modulhandbuch: Module mit Regeln erkennen", () => {
+  // Aufbau wie im DAISY-Handbuch der HSD, gekürzt.
+  const beschreibung = `Im vierten und fünften Semester werden vier Vertiefungsmodule im Gesamtumfang von
+20 ECTS belegt.
+HS Düsseldorf, FB Medien Modulhandbuch B. Sc. DAISY Seite 11 von 147
+D1.1: Einführung in Intelligente Systeme
+Kennnummer
+D1.1
+Credit
+Points
+7
+Studiensemester
+1. Sem.
+Dauer
+1 Semester
+3 Inhalte
+Einführung in die praktische Informatik mit Übersicht grund-
+legender Technologien.
+4 Lehr und Lernformen
+PF 1.3 Digital Health: Ethische Perspektiven digitaler
+Gesundheitslösungen
+Kennnummer
+PF 1.3
+Credit Points
+5 CP
+Studi-
+ense-
+mester
+5
+Dauer
+1 Semester
+Modulbezeichnung: Projekt
+ECTS-Punkte: 7,5`;
+  assert.deepEqual(leseModule(beschreibung), [
+    { name: "Einführung in Intelligente Systeme", ects: 7, semester: "1", inhalt: "Einführung in die praktische Informatik mit Übersicht grundlegender Technologien." },
+    { name: "Digital Health: Ethische Perspektiven digitaler Gesundheitslösungen", ects: 5, semester: "5", inhalt: undefined },
+    { name: "Projekt", ects: 7.5, semester: undefined, inhalt: undefined },
+  ]);
+  assert.deepEqual(leseModule("Formal:\n30 ECTS\nWebtechnologien 5 ECTS"), [], "Fließtext und Tabellenzeilen sind keine Module");
 });

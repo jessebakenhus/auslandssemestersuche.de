@@ -70,12 +70,7 @@ section > .haupt { margin-top: 40px; }
 .umschalter [aria-pressed="true"], .umschalter [aria-pressed="true"]:hover:enabled { background: var(--text); color: #fff; }
 .ki-aus { font-size: 14px; }
 
-#verlauf, .liste, .zuordnung { list-style: none; padding: 0; }
-#verlauf { display: grid; gap: 12px; }
-#verlauf li { max-width: 85%; justify-self: start; padding: 12px 16px; border-radius: 16px; background: var(--flaeche); }
-#verlauf .ich { justify-self: end; background: var(--rosa-hell); }
-#verlauf p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-#chatform button { margin-top: 12px; }
+.liste, .zuordnung { list-style: none; padding: 0; }
 .liste li, .zuordnung li { border-top: 1px solid var(--linie); padding: 12px 0; }
 .liste li { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
 #modulform { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-top: 24px; }

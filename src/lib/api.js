@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import * as ai from "./ai.js";
 
-export const MB = 1024 * 1024;
+const MB = 1024 * 1024;
 
 class BadRequest extends Error {}
 const need = (ok, message) => { if (!ok) throw new BadRequest(message); };
@@ -21,21 +21,6 @@ const cleanModules = (modules = []) => {
 
 // Je Route: Eingabe prüfen, dann die KI fragen.
 const ROUTES = {
-  chat: (client, body) => {
-    const { messages } = body;
-    need(Array.isArray(messages) && messages.length > 0 && messages.length <= 60, "Der Chat ist zu lang. Bitte starte neu.");
-    const clean = messages.map((m) => {
-      need(["user", "assistant"].includes(m?.role) && typeof m.content === "string" && m.content, "Ungültige Nachricht.");
-      return { role: m.role, content: m.content.slice(0, 4000) };
-    });
-    need(clean[0].role === "user" && clean.at(-1).role === "user", "Ungültiger Verlauf.");
-    return ai.chat(client, { messages: clean, profile: cleanProfile(body.profile) });
-  },
-  modules: (client, { pdf }) => {
-    // "JVBERi" ist "%PDF-" in Base64.
-    need(typeof pdf === "string" && pdf.startsWith("JVBERi") && /^[A-Za-z0-9+/]+=*$/.test(pdf), "Bitte lade eine PDF-Datei hoch.");
-    return ai.modules(client, { pdf });
-  },
   research: (client, body) =>
     ai.research(client, { profile: cleanProfile(body.profile), modules: cleanModules(body.modules) }),
   agreement: (client, body) => {
@@ -88,7 +73,7 @@ export async function antworte(request, route, client) {
     if (request.method !== "POST" || !Object.hasOwn(ROUTES, route)) return Response.json({ fehler: "Nicht gefunden." }, { status: 404 });
     if (!request.headers.get("content-type")?.startsWith("application/json")) return Response.json({ fehler: "JSON erwartet." }, { status: 415 });
     if (!client) return Response.json({ fehler: "KI ist nicht eingerichtet: OPENAI_API_KEY oder ANTHROPIC_API_KEY fehlt." }, { status: 503 });
-    const body = await readJson(request, route === "modules" ? 30 * MB : MB);
+    const body = await readJson(request, MB);
     // shortcut: eine lange Anfrage ohne Zwischenstand; ab etwa 5 Minuten Laufzeit auf Job + Abfrage umstellen.
     return Response.json(await ROUTES[route](client, body));
   } catch (error) {
