@@ -5,6 +5,8 @@ import node from "@astrojs/node";
 const statisch = Boolean(process.env.PUBLIC_OHNE_KI);
 
 export default defineConfig({
+  // Für Canonical-Links und Vorschauen in Suchmaschinen und Messengern.
+  site: "https://auslandssemestersuche.de",
   ...(statisch ? { output: "static", outDir: "./dist-pages" } : {
     output: "server",
     // Lauscht nur auf localhost; Base64-PDFs bis 30 MB.

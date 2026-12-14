@@ -2,8 +2,26 @@
 import "@fontsource-variable/schibsted-grotesk";
 import "../styles/global.css";
 
-const { titel } = Astro.props;
+const {
+  titel,
+  beschreibung = "Finde dein Auslandssemester: Vergleiche über 80 Hochschulen nach Kosten, Erasmus-, PROMOS- und BAföG-Förderung und Sprachnachweis. Kostenlos.",
+} = Astro.props;
 const ohneKi = Boolean(import.meta.env.PUBLIC_OHNE_KI);
+const seitentitel = titel ? `${titel} · Auslandssemestersuche` : "Auslandssemester finden: Kosten, Förderung und Hochschulen vergleichen";
+const adresse = new URL(Astro.url.pathname, Astro.site).href;
+const bild = new URL("/icon-512.png", Astro.site).href;
+// Strukturierte Daten für Suchmaschinen; ein Datenblock, kein Skript, die CSP lässt ihn zu.
+const daten = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Auslandssemestersuche",
+  url: Astro.site.href,
+  description: beschreibung,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web",
+  inLanguage: "de",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+});
 ---
 
 <!doctype html>
@@ -12,7 +30,18 @@ const ohneKi = Boolean(import.meta.env.PUBLIC_OHNE_KI);
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <title>{titel ? `${titel} · ` : ""}Auslandssemestersuche</title>
+  <title>{seitentitel}</title>
+  <meta name="description" content={beschreibung}>
+  <link rel="canonical" href={adresse}>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="Auslandssemestersuche">
+  <meta property="og:title" content={seitentitel}>
+  <meta property="og:description" content={beschreibung}>
+  <meta property="og:url" content={adresse}>
+  <meta property="og:image" content={bild}>
+  <meta name="twitter:card" content="summary">
+  {!titel && <script type="application/ld+json" set:html={daten} />}
   {ohneKi && <meta http-equiv="content-security-policy" content="default-src 'self'; img-src 'self' data:">}
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-180.png">

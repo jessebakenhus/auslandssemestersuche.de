@@ -76,7 +76,7 @@ test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
   const seite = await fetch(url + "/");
   assert.match(seite.headers.get("content-security-policy"), /default-src 'self'/);
   const html = await seite.text();
-  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
+  assert.doesNotMatch(html, /<script(?![^>]*\s(?:src=|type="application\/ld\+json"))|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
   const skript = await fetch(url + html.match(/src="(\/_astro\/[^"]+\.js)"/)[1]);
   assert.match(skript.headers.get("content-type"), /^text\/javascript/);
   assert.equal((await fetch(url + "/.env")).status, 404);
@@ -99,7 +99,15 @@ test("GitHub Pages: statisch, ohne KI und ohne Eingebettetes", async () => {
   assert.match(html, /<body class="ohne-ki"/);
   assert.equal(html.match(/<li><button type="button" data-ziel/g).length, 3, "nur der Schritt Recherche ist ausgeblendet");
   assert.match(html, /http-equiv="content-security-policy"/);
-  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
+  assert.doesNotMatch(html, /<script(?![^>]*\s(?:src=|type="application\/ld\+json"))|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
+  // Für Suchmaschinen
+  assert.match(html, /<meta name="description" content="[^"]{80,160}">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/auslandssemestersuche\.de\/">/);
+  const daten = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(daten["@type"], "WebApplication");
+  const robots = await readFile(new URL("./dist-pages/robots.txt", import.meta.url), "utf8");
+  assert.match(robots, /Sitemap: https:\/\/auslandssemestersuche\.de\/sitemap\.xml/);
+  assert.match(await readFile(new URL("./dist-pages/sitemap.xml", import.meta.url), "utf8"), /<loc>https:\/\/auslandssemestersuche\.de\/<\/loc>/);
 });
 
 test("Recherche: setzt nach pause_turn fort und liest JSON", async (t) => {
