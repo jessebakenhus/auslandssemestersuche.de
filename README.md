@@ -1,6 +1,6 @@
 # auslandssemestersuche.de
 
-Lokale Web-App, die beim Finden eines Auslandssemesters hilft: Fragen oder freier Chat, Modulhandbuch hochladen, Recherche, einstellbares Ranking, Tabelle mit Vorschau fürs Learning Agreement.
+Lokale Web-App, die beim Finden eines Auslandssemesters hilft: Fragen, Modulhandbuch hochladen, Recherche, einstellbares Ranking, Tabelle mit Vorschau fürs Learning Agreement.
 
 ## Starten
 
@@ -17,7 +17,7 @@ Beim Entwickeln reicht `npm run dev` (ebenfalls Port 3210): Seite und API laufen
 
 ## KI-Schritte einschalten
 
-Chat, PDF-Auswertung, Recherche und Kurssuche brauchen einen API-Schlüssel von OpenAI oder Anthropic. Er gehört in die Datei `.env` (steht in `.gitignore`), eine der beiden Zeilen reicht:
+Nur Recherche und Kurssuche brauchen einen API-Schlüssel, weil sie im Web suchen. Das Modulhandbuch wird ohne KI im Browser gelesen (pdf.js und Regeln in `src/lib/modulhandbuch.js`). Der Schlüssel ist von OpenAI oder Anthropic und gehört in die Datei `.env` (steht in `.gitignore`), eine der beiden Zeilen reicht:
 
 ```
 OPENAI_API_KEY=dein-schlüssel
@@ -26,7 +26,7 @@ ANTHROPIC_API_KEY=dein-schlüssel
 
 Sind beide gesetzt, nimmt die App OpenAI. Das OpenAI-Modell lässt sich mit `OPENAI_MODEL` ändern (Standard `gpt-6.2-astra`).
 
-Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene Module. Mit Schlüssel kostet jede Anfrage Geld (Websuche, Modell `claude-opus-5-5` oder das OpenAI-Modell).
+Ohne Schlüssel funktionieren Fragen, Modulhandbuch, Ranking und Tabelle. Mit Schlüssel kostet jede Anfrage Geld (Websuche, Modell `claude-opus-5-5` oder das OpenAI-Modell).
 
 ## Aufbau
 
@@ -34,7 +34,8 @@ Ohne Schlüssel funktionieren Fragen, Ranking, Tabelle und selbst eingetragene M
 |---|---|
 | `src/api/route.js` | API-Endpunkt, liest den Schlüssel zur Laufzeit |
 | `src/lib/api.js` | prüft Eingaben, ruft die KI, übersetzt Fehler |
-| `src/lib/ai.js` | die vier KI-Aufrufe, für Claude und OpenAI |
+| `src/lib/ai.js` | die zwei KI-Aufrufe mit Websuche, für Claude und OpenAI |
+| `src/lib/modulhandbuch.js` | liest Module aus dem PDF-Text, ohne KI |
 | `src/middleware.js` | nimmt nur lokale Aufrufe an, setzt CSP |
 | `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine, je Schritt eine Komponente |
 | `src/scripts/app.js` | Verhalten im Browser |

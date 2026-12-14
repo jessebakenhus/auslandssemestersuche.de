@@ -1,3 +1,4 @@
+import { leseModule } from "../lib/modulhandbuch.js";
 import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken } from "../lib/ranking.js";
 
 const SPEICHER = "auslandssemestersuche";
@@ -21,7 +22,6 @@ const leer = () => ({
   gewichte: startGewichte(),
   module: [],
   recherche: [],
-  chat: [],
   agreements: {},
 });
 let state = leer();
@@ -51,7 +51,7 @@ async function mitStatus(knopf, status, text, arbeit) {
     status.classList.add("fehler");
     status.textContent = error.message;
   } finally {
-    knopf.disabled = !ki;
+    knopf.disabled = false;
   }
 }
 
@@ -70,7 +70,7 @@ function zeige(schritt, fokus = true) {
   if (fokus) { $(`[data-schritt="${schritt}"] h2`).focus({ preventScroll: true }); scrollTo(0, 0); }
 }
 
-/* Schritt 1: Fragen und Chat */
+/* Schritt 1: Fragen */
 const form = $("#profil");
 function formularFuellen() {
   for (const [name, wert] of Object.entries(state.profil)) {
@@ -106,34 +106,6 @@ form.addEventListener("input", () => {
 });
 form.addEventListener("submit", (e) => e.preventDefault());
 
-$$("[data-modus]").forEach((knopf) => knopf.addEventListener("click", () => {
-  $$("[data-modus]").forEach((b) => b.setAttribute("aria-pressed", String(b === knopf)));
-  $("#chat").hidden = knopf.dataset.modus !== "chat";
-  form.hidden = !$("#chat").hidden;
-}));
-
-function zeigeChat() {
-  $("#verlauf").replaceChildren(...state.chat.map((m) =>
-    el("li", { className: m.role === "user" ? "ich" : "" }, el("strong", { textContent: m.role === "user" ? "Du" : "KI" }), el("p", { textContent: m.content }))));
-}
-$("#chatform").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const feld = $("#eingabe");
-  const text = feld.value.trim();
-  if (!text) return;
-  mitStatus($("#chatform button"), $("#chatform .status"), "Die KI antwortet …", async () => {
-    // Nur die letzten Nachrichten senden; der Verlauf beginnt immer mit einer eigenen.
-    const messages = [...state.chat.slice(-30), { role: "user", content: text }];
-    while (messages[0].role !== "user") messages.shift();
-    const { antwort, profil } = await api("/api/chat", { messages, profile: state.profil });
-    state.chat.push({ role: "user", content: text }, { role: "assistant", content: antwort });
-    profilUebernehmen(profil);
-    formularFuellen();
-    zeigeChat();
-    feld.value = "";
-  });
-});
-
 /* Schritt 2: Modulhandbuch */
 function zeigeModule() {
   const liste = $("#module");
@@ -143,7 +115,8 @@ function zeigeModule() {
     haken.addEventListener("change", () => { m.gewaehlt = haken.checked; state.agreements = {}; speichern(); });
     const weg = el("button", { type: "button", textContent: "Entfernen", ariaLabel: `${m.name} entfernen` });
     weg.addEventListener("click", () => { state.module.splice(i, 1); state.agreements = {}; speichern(); zeigeModule(); });
-    const angaben = [m.ects && `${m.ects} ECTS`, m.semester && `Semester ${m.semester}`, m.inhalt].filter(Boolean).join(", ");
+    // Der Inhalt bleibt für die Kurssuche gespeichert, ist für die Liste aber zu lang.
+    const angaben = [m.ects && `${m.ects} ECTS`, m.semester && `Semester ${m.semester}`].filter(Boolean).join(", ");
     return el("li", {}, el("label", { className: "wahl" }, haken, el("span", {}, m.name, el("small", { textContent: angaben }))), weg);
   }));
 }
@@ -161,25 +134,27 @@ $("#modulform").addEventListener("submit", (e) => {
 $("#pdf").addEventListener("change", (e) => {
   const datei = e.target.files[0];
   if (!datei) return;
-  mitStatus(e.target, $("#pdf-status"), "Modulhandbuch wird gelesen. Das kann ein paar Minuten dauern …", async () => {
+  mitStatus(e.target, $("#pdf-status"), "Modulhandbuch wird gelesen …", async () => {
     if (datei.size > 20 * 1024 * 1024) throw new Error("Die Datei ist größer als 20 MB.");
-    const url = await new Promise((ok, fehler) => {
-      const leser = new FileReader();
-      leser.onload = () => ok(leser.result);
-      leser.onerror = () => fehler(new Error("Die Datei ließ sich nicht lesen."));
-      leser.readAsDataURL(datei);
-    });
-    const ergebnis = await api("/api/modules", { pdf: url.slice(url.indexOf(",") + 1) });
-    state.module = ergebnis.module.map((m) => ({ ...m, gewaehlt: false }));
-    state.agreements = {};
-    // Nur leere Felder ergänzen, eigene Angaben bleiben.
-    for (const feld of ["hochschule", "studiengang"]) {
-      if (!state.profil[feld] && ergebnis[feld]) state.profil[feld] = ergebnis[feld];
+    // Das PDF bleibt im Browser; pdf.js wird erst hier geladen.
+    // Fehlt der Server oder gibt es seit dem Laden eine neue Version, schlägt das Nachladen fehl.
+    const [pdfjs, { default: worker }] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")])
+      .catch(() => { throw new Error("Der PDF-Leser konnte nicht geladen werden. Lade die Seite neu und versuch es noch einmal."); });
+    pdfjs.GlobalWorkerOptions.workerSrc = worker;
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await datei.arrayBuffer()), isEvalSupported: false }).promise
+      .catch(() => { throw new Error("Die Datei ließ sich nicht als PDF lesen."); });
+    let text = "";
+    for (let nr = 1; nr <= pdf.numPages; nr++) {
+      const inhalt = await (await pdf.getPage(nr)).getTextContent();
+      text += inhalt.items.map((t) => t.str + (t.hasEOL ? "\n" : "")).join("") + "\n";
     }
+    const gefunden = leseModule(text);
+    if (!gefunden.length) throw new Error("Im PDF wurden keine Module erkannt. Trag sie unten selbst ein.");
+    state.module = gefunden.map((m) => ({ ...m, gewaehlt: false }));
+    state.agreements = {};
     speichern();
-    formularFuellen();
     zeigeModule();
-    return `Gefundene Module: ${state.module.length}. Wähle aus, welche du ersetzen willst.`;
+    return `Gefundene Module: ${state.module.length}. Prüfe die Liste und wähle aus, welche du ersetzen willst.`;
   });
 });
 
@@ -387,7 +362,6 @@ document.addEventListener("click", (e) => {
 });
 formularFuellen();
 zeigeReise();
-zeigeChat();
 zeigeModule();
 try {
   const lade = async (url) => {
