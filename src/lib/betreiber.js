@@ -3,5 +3,5 @@ export const betreiber = {
   name: "Jesse Bakenhus",
   strasse: "Zum Mühlbach 13A",
   ort: "27801 Dötlingen",
-  email: "jesse.bakenhus@gmx.de",
+  email: "kontakt@auslandssemestersuche.de", // Weiterleitung bei Strato, hält die private Adresse aus der Seite
 };
