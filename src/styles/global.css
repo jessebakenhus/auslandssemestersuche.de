@@ -140,7 +140,9 @@ section > .haupt { margin-top: 40px; }
 .globus p { margin: 0; }
 #reise { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; font-size: 14px; }
 #reise dd { margin: 0; font-weight: 700; }
-.kugel { flex: 1 1 0; min-height: 220px; }
+.kugel { position: relative; flex: 1 1 0; min-height: 220px; }
+.zoom { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px; }
+.zoom button { width: 44px; padding: 0; background: #fff; font-size: 22px; line-height: 1; }
 .kugel svg { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .kugel svg.zieht { cursor: grabbing; }
 .kugel .wasser { fill: #fff3f8; }
@@ -190,7 +192,7 @@ dialog form { margin-top: 12px; }
   [data-schritt-offen="1"] .kugel { position: absolute; top: 12px; right: -120px; width: 300px; height: 300px; pointer-events: none; }
   [data-schritt-offen="1"] .ziel { position: relative; width: calc(100% - 184px); }
   [data-schritt-offen="1"] .ziel-name { font-size: 22px; }
-  [data-schritt-offen="1"] :is(#reise, .globus-legende, .globus-hinweis) { display: none; }
+  [data-schritt-offen="1"] :is(#reise, .globus-legende, .globus-hinweis, .zoom) { display: none; }
   [data-schritt-offen="4"][data-ansicht="globus"] .globus { display: flex; padding-bottom: 104px; }
   [data-schritt-offen="4"][data-ansicht="globus"] .kugel { flex: none; aspect-ratio: 1; }
   [data-schritt-offen="4"][data-ansicht="globus"] main { padding-bottom: 24px; }

@@ -4,7 +4,7 @@ import { feature, mesh } from "topojson-client";
 import { heimatOrt } from "../lib/karte.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const GROESSE = 560;
+const GROESSE = 560, BASIS = GROESSE / 2 - 14, NAH = 8;
 
 export async function baueGlobus(huelle, { euro }) {
   const [orte, welt] = await Promise.all(["orte.json", "welt.json"].map(async (url) => {
@@ -29,7 +29,7 @@ export async function baueGlobus(huelle, { euro }) {
   const heimatZeichen = neu("rect", "heimat");
   heimatZeichen.setAttribute("width", 12); heimatZeichen.setAttribute("height", 12);
 
-  const proj = geoOrthographic().scale(GROESSE / 2 - 14).translate([GROESSE / 2, GROESSE / 2]);
+  const proj = geoOrthographic().scale(BASIS).translate([GROESSE / 2, GROESSE / 2]);
   const pfad = geoPath(proj);
   let punkte = [], kreise = [], heimat = null, gewaehlt = null, erster = null, blick = null;
   // Ohne eigene Wahl zählt Platz 1.
@@ -59,15 +59,18 @@ export async function baueGlobus(huelle, { euro }) {
     route.setAttribute("d", ziel?.lon != null && heimat ? pfad({ type: "LineString", coordinates: [[heimat.lon, heimat.lat], [ziel.lon, ziel.lat]] }) ?? "" : "");
   }
 
-  // Dreht auf dem kürzeren Weg zum Ziel; bei „Bewegung reduzieren“ sofort.
+  // Dreht auf dem kürzeren Weg zum Ziel und zoomt dabei auf zoom (1 = ganze Kugel); bei „Bewegung reduzieren“ sofort.
   let lauf = 0;
-  function drehZu([lon, lat]) {
+  const zoomJetzt = () => proj.scale() / BASIS;
+  const begrenzt = (z) => Math.max(1, Math.min(NAH, z));
+  function drehZu([lon, lat], zoom = zoomJetzt()) {
     const [a0, b0] = proj.rotate(), da = ((-lon - a0 + 540) % 360) - 180, db = -lat - b0, start = performance.now(), nr = ++lauf;
-    if (ruhig) { proj.rotate([a0 + da, b0 + db]); return zeichne(); }
+    const s0 = proj.scale(), ds = BASIS * begrenzt(zoom) - s0;
+    if (ruhig) { proj.rotate([a0 + da, b0 + db]).scale(s0 + ds); return zeichne(); }
     requestAnimationFrame(function schritt(t) {
       if (nr !== lauf) return;
       const k = Math.min(1, (t - start) / 700), e = 1 - (1 - k) ** 3;
-      proj.rotate([a0 + da * e, b0 + db * e]);
+      proj.rotate([a0 + da * e, b0 + db * e]).scale(s0 + ds * e);
       zeichne();
       if (k < 1) requestAnimationFrame(schritt);
     });
@@ -89,27 +92,46 @@ export async function baueGlobus(huelle, { euro }) {
     blick = neuerBlick;
     const ort = z?.lon != null ? [z.lon, z.lat] : null, start = heimat && [heimat.lon, heimat.lat];
     // Mitte zwischen Heimat und Ziel, damit beide auf der Kugel liegen, wenn das geht.
-    drehZu(ort && start ? geoInterpolate(start, ort)(0.5) : ort ?? start ?? [10, 30]);
+    drehZu(ort && start ? geoInterpolate(start, ort)(0.5) : ort ?? start ?? [10, 30], 1);
   }
   function waehle(name) { gewaehlt = name; zeigeZiel(); }
 
-  // Ziehen dreht die Kugel, ungefähr ein Grad je Pixel am Kugelrand.
+  // Mittelpunkt des Blicks, um den Knöpfe und Mausrad zoomen.
+  const mitte = () => { const [l, b] = proj.rotate(); return [-l, -b]; };
+  const svgPunkt = (e) => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * GROESSE / r.width, (e.clientY - r.top) * GROESSE / r.height]; };
+  huelle.querySelector(".zoom-rein").addEventListener("click", () => drehZu(mitte(), zoomJetzt() * 2));
+  huelle.querySelector(".zoom-raus").addEventListener("click", () => drehZu(mitte(), zoomJetzt() / 2));
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    lauf++;
+    proj.scale(BASIS * begrenzt(zoomJetzt() * Math.exp(-e.deltaY * 0.002)));
+    zeichne();
+  }, { passive: false });
+
+  // Ziehen dreht die Kugel, ungefähr ein Grad je Pixel am Kugelrand (näher herangezoomt entsprechend feiner).
+  // Ein Klick ohne Ziehen zoomt auf die Stelle, ein Klick auf einen Punkt wählt die Hochschule und zoomt auf sie.
   let zug = null;
   svg.addEventListener("pointerdown", (e) => {
     if (e.target.tagName === "circle") return;
-    zug = [e.clientX, e.clientY, ...proj.rotate()];
+    zug = [e.clientX, e.clientY, ...proj.rotate(), false];
     lauf++;
     svg.setPointerCapture(e.pointerId);
     svg.classList.add("zieht");
   });
   svg.addEventListener("pointermove", (e) => {
     if (!zug) return;
-    const f = (GROESSE / svg.getBoundingClientRect().width) * 0.25;
+    if (Math.hypot(e.clientX - zug[0], e.clientY - zug[1]) > 4) zug[4] = true;
+    const f = (GROESSE / svg.getBoundingClientRect().width) * 0.25 / zoomJetzt();
     proj.rotate([zug[2] + (e.clientX - zug[0]) * f, Math.max(-80, Math.min(80, zug[3] - (e.clientY - zug[1]) * f))]);
     zeichne();
   });
   const loslassen = () => { zug = null; svg.classList.remove("zieht"); };
-  svg.addEventListener("pointerup", loslassen);
+  svg.addEventListener("pointerup", (e) => {
+    const geklickt = zug && !zug[4];
+    loslassen();
+    const ort = geklickt && proj.invert(svgPunkt(e));
+    if (ort && !ort.some(Number.isNaN)) drehZu(ort, zoomJetzt() * 2);
+  });
   svg.addEventListener("pointercancel", loslassen);
 
   return {
@@ -127,7 +149,7 @@ export async function baueGlobus(huelle, { euro }) {
       kreise = punkte.map((p) => {
         const c = document.createElementNS(NS, "circle");
         c.setAttribute("class", `punkt${p.partner ? " partner" : ""}`);
-        c.addEventListener("click", () => waehle(p.name));
+        c.addEventListener("click", () => { waehle(p.name); drehZu([p.lon, p.lat], Math.max(4, zoomJetzt())); });
         return c;
       });
       ebene.replaceChildren(...kreise);
