@@ -14,7 +14,7 @@ const ziele = [
 
 <section data-schritt="1" aria-labelledby="h-fragen">
   <h2 id="h-fragen" tabindex="-1">Deine Zahlen und Ziele</h2>
-  <p class="einstieg">Finde dein Auslandssemester: Vergleiche Hochschulen weltweit nach Kosten, Förderung und deinen Zielen. Das Ranking rechnet mit jeder Antwort neu.</p>
+  <p class="einstieg">Finde dein Auslandssemester: Vergleiche Hochschulen weltweit nach Kosten, Förderung und deinen Zielen. Im Ranking siehst du, was deine Antworten bewirken und wie jeder Platz zustande kommt.</p>
   <form id="profil">
     <fieldset>
       <legend>Dein Studium</legend>
@@ -39,6 +39,9 @@ const ziele = [
         </label>
         <label>Anspruch auf Auslands-BAföG
           <select name="bafoeg"><option value="unsicher">Weiß ich nicht</option><option value="ja">Ja</option><option value="nein">Nein</option></select>
+        </label>
+        <label>Weitere Stipendien und Zuschüsse fürs ganze Semester (Euro)
+          <input name="stipendium" type="number" min="0" step="any" inputmode="decimal">
         </label>
         <label class="wahl breit"><input type="checkbox" name="promos"> PROMOS-Stipendium einrechnen (nicht sicher, Bewerbung nötig)</label>
       </div>

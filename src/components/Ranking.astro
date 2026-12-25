@@ -1,3 +1,7 @@
+---
+import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
+---
+
 <section data-schritt="4" aria-labelledby="h-ranking" hidden>
   <h2 id="h-ranking" tabindex="-1">Dein Ranking</h2>
   <details class="gewichtung" id="gewichtung" open>
@@ -6,6 +10,16 @@
       <legend>Was zählt wie viel? (0 = egal, 5 = sehr wichtig)</legend>
       <div id="regler"></div>
     </fieldset>
+  </details>
+  <details class="gewichtung" id="erklaerung">
+    <summary>So entsteht dein Ranking</summary>
+    <p>Jede Hochschule bekommt je Kriterium einen Wert von 0 bis 100. Der Wert zählt so viel, wie du das Kriterium gewichtest. Die Summe ist die Passung, und nach ihr wird sortiert. Fehlt eine Angabe, zählt sie neutral mit 50. Bei gleicher Passung entscheidet das Alphabet. Die Rechnung einer Hochschule siehst du, wenn du sie in der Liste aufklappst.</p>
+    <h3>Was deine Antworten bewirken</h3>
+    <dl id="wirkung" class="erklaert"></dl>
+    <h3>Wie die Werte entstehen</h3>
+    <dl class="erklaert">
+      {Object.entries(MASSSTAB).map(([k, text]) => <div><dt>{KRITERIEN[k]}</dt><dd>{text}</dd></div>)}
+    </dl>
   </details>
   <label class="wahl auswahl"><input type="checkbox" id="f-auswahl" checked> Nur meine Regionen und Wege</label>
   <div class="filter">

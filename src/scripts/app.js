@@ -1,5 +1,5 @@
 import { leseModule } from "../lib/modulhandbuch.js";
-import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken } from "../lib/ranking.js";
+import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen } from "../lib/ranking.js";
 
 const SPEICHER = "auslandssemestersuche";
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -18,11 +18,12 @@ function link(url, text) {
 
 const leer = () => ({
   schritt: 1,
-  profil: { hochschule: "", studiengang: "", abschluss: "Bachelor", semester: "Sommersemester", jahr: new Date().getFullYear() + 1, budget: "", bafoeg: "unsicher", promos: false, zertifikat: "keins", sprachen: [], regionen: [], weg: "beides", ziele: [], wunsch: "" },
+  profil: { hochschule: "", studiengang: "", abschluss: "Bachelor", semester: "Sommersemester", jahr: new Date().getFullYear() + 1, budget: "", bafoeg: "unsicher", promos: false, stipendium: "", zertifikat: "keins", sprachen: [], regionen: [], weg: "beides", ziele: [], wunsch: "" },
   gewichte: startGewichte(),
   module: [],
   recherche: [],
   agreements: {},
+  anpassungen: {},
 });
 let state = leer();
 // localStorage kann fehlen (privates Fenster); dann gilt der Stand nur für diesen Besuch.
@@ -159,7 +160,7 @@ $("#pdf").addEventListener("change", (e) => {
 });
 
 /* Schritt 3: Recherche */
-const alleUnis = () => zusammenfuehren(basis, state.recherche, state.profil);
+const alleUnis = () => mitAnpassungen(zusammenfuehren(basis, state.recherche, state.profil), state.anpassungen);
 function zeigeBestand() {
   const partner = istHsd(state.profil.hochschule)
     ? " Darin sind die Partnerhochschulen des Fachbereichs Medien der HSD."
@@ -239,12 +240,108 @@ function kostenBlock(k, skala) {
 // Paare aus Name und Wert; leere Werte fallen weg.
 const paare = (klasse, liste) => el("dl", { className: klasse }, ...liste.filter(([, wert]) => wert).map(([name, wert]) =>
   el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
-function rechnung(k) {
+function rechnung(k, uni) {
   if (!k) return null;
+  const eigen = (feld) => (feld in (state.anpassungen[uni.name] ?? {}) ? ", von dir" : "");
   const betrag = (v) => v && `${v < 0 ? "− " : ""}${euro(Math.abs(v))}`;
-  return paare("rechnung", [["Studiengebühr", betrag(k.gebuehr)], [`Leben (${k.monate} Monate)`, betrag(k.leben)], ["Flug", betrag(k.flug)],
-    ["Gesamt", euro(k.brutto)], ["Erasmus+", betrag(-k.erasmus)], ["PROMOS", betrag(-k.promos)], ["Auslands-BAföG", betrag(-k.bafoeg)],
+  return paare("rechnung", [[`Studiengebühr${eigen("gebuehr")}`, euro(k.gebuehr)], [`Leben (${k.monate} Monate)${eigen("leben")}`, euro(k.leben)], [`Flug${eigen("flug")}`, euro(k.flug)],
+    ["Gesamt", euro(k.brutto)], ["Erasmus+", betrag(-k.erasmus)], ["PROMOS", betrag(-k.promos)], ["Auslands-BAföG", betrag(-k.bafoeg)], ["Weitere Förderung", betrag(-k.weitere)],
     ["Dein Anteil", euro(k.netto)]]);
+}
+
+// Eigene Annahmen je Hochschule. Gerechnet wird beim Absenden, weil die Zeile dabei neu gebaut wird und den Platz wechseln kann.
+const KOSTENFELDER = { gebuehr: "Studiengebühr", leben: "Leben pro Monat", flug: "Flug" };
+function kostenForm(uni) {
+  const original = uni.original ?? uni;
+  const uebernehmen = (eigene) => {
+    if (Object.keys(eigene).length) state.anpassungen[uni.name] = eigene;
+    else delete state.anpassungen[uni.name];
+    speichern();
+    sanft(() => {
+      zeigeZeilen();
+      const zeile = $$(".eintrag").find((z) => z.dataset.name === uni.name);
+      if (!zeile) return;
+      $("summary", zeile).focus({ preventScroll: true });
+      zeile.scrollIntoView({ block: "start" });
+    });
+  };
+  const felder = Object.entries(KOSTENFELDER).map(([feld, name]) => el("label", {}, name,
+    el("input", { name: feld, type: "number", min: 0, step: "any", inputMode: "decimal", value: uni[feld] ?? "", placeholder: original[feld] ?? "unbekannt" }),
+    uni.original && uni[feld] !== original[feld] && el("small", { textContent: original[feld] == null ? "vorher unbekannt" : `hinterlegt: ${euro(original[feld])}` })));
+  const zurueck = uni.original && el("button", { type: "button", textContent: "Zurücksetzen", ariaLabel: `Kosten für ${uni.name} zurücksetzen` });
+  if (zurueck) zurueck.addEventListener("click", () => uebernehmen({}));
+  const formular = el("form", { className: "anpassen" },
+    el("fieldset", {}, el("legend", { textContent: "Kosten selbst anpassen (Euro)" }),
+      el("div", { className: "felder" }, ...felder),
+      el("p", { className: "taten" }, el("button", { type: "submit", textContent: "Neu berechnen" }), zurueck)));
+  formular.addEventListener("submit", (e) => {
+    e.preventDefault();
+    // Leer oder unverändert heißt: der hinterlegte Wert gilt.
+    uebernehmen(Object.fromEntries(Object.keys(KOSTENFELDER)
+      .map((feld) => [feld, formular.elements[feld].valueAsNumber])
+      .filter(([feld, wert]) => Number.isFinite(wert) && wert !== original[feld])));
+  });
+  return formular;
+}
+
+/* Rechenweg: was die Antworten bewirken und wie ein Platz zustande kommt */
+const komma = (v) => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ausgeblendet = (uni, p) => (p.regionen.length > 0 && !p.regionen.includes(uni.region)) || (p.weg !== "beides" && p.weg !== uni.weg);
+
+function zeigeWirkung(alle) {
+  const p = state.profil;
+  const start = startGewichte(p.ziele);
+  const angepasst = Object.keys(KRITERIEN).some((k) => state.gewichte[k] !== start[k]);
+  const weg = alle.filter(({ uni }) => ausgeblendet(uni, p)).length;
+  const angepasste = alle.filter(({ uni }) => uni.original).map(({ uni }) => uni.name);
+  const zeilen = [
+    ["Deine Ziele", (p.ziele.length ? `${p.ziele.map((k) => KRITERIEN[k]).join(", ")}: Gewicht 4, alles andere 1.` : "Keine gewählt, deshalb startet jedes Kriterium mit Gewicht 2.")
+      + (angepasst ? " Danach hast du die Regler verändert; es gelten die Regler." : "")],
+    ["Heimathochschule", istHsd(p.hochschule) ? "Die Partnerhochschulen des Fachbereichs Medien der HSD sind dabei."
+      : "Die hinterlegten Partnerhochschulen gehören zur HSD und fehlen deshalb bei dir."],
+    ["Auslands-BAföG", p.bafoeg === "ja" ? "Senkt deinen Anteil: Gebühren bis 5.600 € plus Reisepauschale (250 € in Europa, sonst 500 €)." : "Nicht eingerechnet, weil du nicht „Ja“ gewählt hast."],
+    ["PROMOS", p.promos ? "Senkt deinen Anteil um den Fördersatz des Landes, wo es kein Erasmus+ gibt." : "Nicht eingerechnet."],
+    ["Weitere Förderung", Number(p.stipendium) > 0 ? `Senkt deinen Anteil bei jeder Hochschule um ${euro(Number(p.stipendium))}.` : "Nichts eingetragen."],
+    ["Eigene Kosten", angepasste.length ? `Selbst angepasst bei: ${angepasste.join(", ")}. Dort gelten deine Beträge.` : "Keine. Du kannst Gebühr, Leben und Flug bei jeder Hochschule in der Liste ändern."],
+    ["Regionen und Weg", `${!weg ? "Alle Hochschulen passen zu deiner Auswahl." : `${weg} ${weg === 1 ? "Hochschule passt" : "Hochschulen passen"} nicht zu deiner Auswahl, ${$("#f-auswahl").checked ? "ausgeblendet" : "trotzdem gezeigt, weil der Filter aus ist"}.`} Punkte ändern sich dadurch nicht.`],
+    ["Budget", "Ändert keine Punkte. Es setzt die Marke im Balken und wirkt über den Filter „Nur im Budget“."],
+    ["Ohne Einfluss auf die Punkte", `Studiengang, Abschluss, Semester, Jahr, Englischnachweis, Unterrichtssprachen, dein Wunschtext und deine Module.${ki ? " Sie helfen nur bei der Recherche und der Kurssuche." : ""}`],
+  ];
+  $("#wirkung").replaceChildren(...zeilen.map(([name, wert]) => el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
+}
+
+// Die Angabe, aus der der Wert eines Kriteriums entsteht.
+function angabe(k, uni, kosten) {
+  if (k === "kosten") return kosten ? `${euro(kosten.netto)} Eigenanteil` : "Kosten unbekannt";
+  if (k === "renommee") return /\d/.test(uni.the ?? "") ? `THE-Rang ${uni.the}${uni.theHinweis ? `, ${uni.theHinweis}` : ""}` : uni.theHinweis || (uni.the ? "nicht gerankt" : "THE-Rang unbekannt");
+  if (k === "sprache") return `${uni.nachweis || "Nachweis unbekannt"}${sprachnote(uni) ? `, Aufwand ${komma(sprachnote(uni))}` : ""}`;
+  if (k === "standort") return uni.standort ? `Note ${komma(uni.standort)}, geschätzt` : "keine Note";
+  return uni.fach == null ? "noch nicht recherchiert" : `${uni.fach} % passende Kurse, recherchiert`;
+}
+
+// Vergleich mit dem Platz davor, bei Platz 1 mit Platz 2.
+function platzText(sichtbar, i) {
+  if (sichtbar.length < 2) return "";
+  const nr = i || 2, andere = sichtbar[nr - 1], name = `Platz ${nr} (${andere.uni.name})`;
+  const u = i ? unterschied(andere, sichtbar[i]) : unterschied(sichtbar[0], andere);
+  if (!u) return `Gleiche Passung wie ${name}; hier entscheidet das Alphabet.`;
+  const punkte = `${u.abstand} ${u.abstand === 1 ? "Punkt" : "Punkte"}`;
+  return `${i ? `${name} liegt insgesamt ${punkte} vor dieser Hochschule` : `Insgesamt ${punkte} vor ${name}`}. Der größte Vorteil liegt bei ${KURZ[u.k]}: ${komma(u.punkte)} Punkte mehr.`;
+}
+
+function rechenweg(sichtbar, i, platzGesamt) {
+  const { uni, kosten, passung, beitraege } = sichtbar[i];
+  const zelle = (text) => el("td", { textContent: text });
+  const spalte = (text) => el("th", { scope: "col", textContent: text });
+  return el("div", { className: "weg" },
+    el("table", {},
+      el("caption", { textContent: `So kommt Platz ${i + 1} zustande` }),
+      el("thead", {}, el("tr", {}, spalte("Kriterium"), spalte("Wert"), spalte("Gewicht"), spalte("Punkte"))),
+      el("tbody", {}, ...beitraege.map(({ k, wert, anteil, punkte }) => el("tr", {},
+        el("th", { scope: "row" }, KRITERIEN[k], el("small", { textContent: angabe(k, uni, kosten) + (wert === null ? ", zählt neutral" : "") })),
+        zelle(String(Math.round((wert ?? 0.5) * 100))), zelle(`${Math.round(anteil * 100)} %`), zelle(komma(punkte))))),
+      el("tfoot", {}, el("tr", {}, el("th", { scope: "row", colSpan: 3, textContent: "Passung, gerundet" }), zelle(String(passung))))),
+    el("p", { textContent: [platzText(sichtbar, i), platzGesamt !== i + 1 && `Ohne Filter und Suche wäre es Platz ${platzGesamt}.`].filter(Boolean).join(" ") }));
 }
 
 function zeigeZeilen() {
@@ -253,10 +350,11 @@ function zeigeZeilen() {
   const suche = $("#f-text").value.trim().toLowerCase();
   const alle = ranking(alleUnis(), p, state.gewichte);
   const sichtbar = alle.filter(({ uni, kosten }) =>
-    (!$("#f-auswahl").checked || ((!p.regionen.length || p.regionen.includes(uni.region)) && (p.weg === "beides" || p.weg === uni.weg))) &&
+    (!$("#f-auswahl").checked || !ausgeblendet(uni, p)) &&
     (!$("#f-budget").checked || !(budget > 0) || (kosten && kosten.netto <= budget)) &&
     `${uni.name} ${uni.stadt} ${uni.land}`.toLowerCase().includes(suche));
   globus?.zeige(sichtbar, p);
+  zeigeWirkung(alle);
   $("#anzahl").textContent = `${sichtbar.length} von ${alle.length} Hochschulen nach Passung` + (p.abschluss === "Master" ? ". Achtung: Die vorhandenen Daten gelten für den Bachelor." : "");
   $("#l-marke").hidden = !(budget > 0);
   $("#l-ohne").hidden = budget > 0;
@@ -265,7 +363,6 @@ function zeigeZeilen() {
   const luecken = Object.keys(KRITERIEN)
     .map((k) => [k, sichtbar.filter((z) => z.unbekannt.includes(k)).length])
     .filter(([, anzahl]) => anzahl > sichtbar.length / 2);
-  const oben = new Set(luecken.map(([k]) => k));
   $("#fehlt").textContent = luecken.length
     ? `Fehlende Angaben zählen neutral: ${luecken.map(([k, anzahl]) => `${KRITERIEN[k]} bei ${anzahl} von ${sichtbar.length}`).join(", ")}`
     : "";
@@ -274,33 +371,30 @@ function zeigeZeilen() {
 
   // Aufgeklappte Rechnungen bleiben beim Neuzeichnen offen.
   const offen = new Set($$("#zeilen details[open]").map((d) => d.closest(".eintrag").dataset.name));
-  $("#zeilen").replaceChildren(...sichtbar.map(({ uni, kosten, passung, staerken, unbekannt }, i) => {
+  const platz = new Map(alle.map((z, i) => [z, i + 1]));
+  $("#zeilen").replaceChildren(...sichtbar.map((zeile, i) => {
+    const { uni, kosten, passung } = zeile;
     const knopf = el("button", { type: "button", textContent: "Learning Agreement", ariaLabel: `Learning Agreement für ${uni.name}` });
     knopf.addEventListener("click", () => oeffneVorschau(uni));
-    const eigene = unbekannt.filter((k) => !oben.has(k));
     const partner = uni.weg === "Partner";
     const kopf = el("summary", {},
       el("span", { className: "nr", textContent: String(i + 1) }),
       el("span", { className: "wer" },
         el("strong", { className: "name", textContent: uni.name }),
-        el("small", { textContent: `${uni.stadt}, ${uni.land} · ${partner ? "Partnerhochschule" : uni.weg}${uni.recherchiert ? ", recherchiert (ungeprüft)" : ""}` })),
+        el("small", { textContent: `${uni.stadt}, ${uni.land} · ${partner ? "Partnerhochschule" : uni.weg}${uni.recherchiert ? ", recherchiert (ungeprüft)" : ""}${uni.original ? ", Kosten angepasst" : ""}` })),
       kostenBlock(kosten, skala),
       el("span", { className: "pass" }, el("strong", { textContent: String(passung) }), el("small", { textContent: "Passung" })));
     kopf.addEventListener("click", () => globus?.waehle(uni.name));
     const eintrag = el("li", { className: "eintrag" }, el("details", {}, kopf,
       el("div", { className: "mehr" },
-        rechnung(kosten),
+        rechenweg(sichtbar, i, platz.get(zeile)),
+        rechnung(kosten, uni),
         el("div", {},
-          paare("fakten", [
-            ["Stärken", staerken.map((s) => KURZ[s]).join(", ")],
-            ["Ohne Daten", eigene.map((s) => KURZ[s]).join(", ")],
-            ["THE-Rang", `${uni.the || "unbekannt"}${uni.theHinweis ? ` (${uni.theHinweis})` : ""}`],
-            ["Nachweis", uni.nachweis || "unbekannt"],
-            ["Unterricht", uni.sprache],
-          ]),
+          paare("fakten", [["Unterricht", uni.sprache]]),
           uni.notiz && el("p", { textContent: uni.notiz }),
           uni.fachText && el("p", { textContent: uni.fachText }),
-          el("p", { className: "taten" }, knopf, link(uni.quelle, "Quelle"))))));
+          el("p", { className: "taten" }, knopf, link(uni.quelle, "Quelle"))),
+        kostenForm(uni))));
     eintrag.dataset.name = uni.name;
     eintrag.style.viewTransitionName = `u-${CSS.escape(uni.name)}`;
     if (offen.has(uni.name) && $("details", eintrag)) $("details", eintrag).open = true;
@@ -310,7 +404,7 @@ function zeigeZeilen() {
 ["#f-auswahl", "#f-budget"].forEach((sel) => $(sel).addEventListener("change", () => sanft(zeigeZeilen)));
 $("#f-text").addEventListener("input", zeigeZeilen);
 $("#neu").addEventListener("click", () => {
-  if (!confirm("Profil, Module, Recherche und Chat wirklich löschen?")) return;
+  if (!confirm("Profil, Module, Recherche und eigene Kosten wirklich löschen?")) return;
   try { localStorage.removeItem(SPEICHER); } catch {}
   location.reload();
 });

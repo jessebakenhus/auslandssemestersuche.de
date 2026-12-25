@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { balken, kosten, ranking, startGewichte, zusammenfuehren } from "./src/lib/ranking.js";
+import { balken, kosten, mitAnpassungen, ranking, startGewichte, unterschied, werte, zusammenfuehren } from "./src/lib/ranking.js";
 import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
 import { leseModule } from "./src/lib/modulhandbuch.js";
@@ -33,6 +33,38 @@ test("Gewichte ändern die Reihenfolge, nur HSD sieht HSD-Partner", () => {
   const gemischt = zusammenfuehren(unis, [neu], {});
   assert.equal(gemischt.length, 82);
   assert.equal(gemischt.find((u) => u.name === "University of Melbourne").fach, 90);
+});
+
+test("Rechenweg: Punkte ergeben die Passung, der Maßstab auf der Seite stimmt", () => {
+  const liste = ranking(unis, {}, startGewichte(["kosten"]));
+  for (const { beitraege, passung } of liste) assert.equal(Math.round(beitraege.reduce((s, b) => s + b.punkte, 0)), passung);
+  const vorn = liste[0], hinten = liste.at(-1), u = unterschied(vorn, hinten);
+  assert.equal(u.abstand, vorn.passung - hinten.passung);
+  assert.ok(vorn.beitraege.every((b, i) => b.punkte - hinten.beitraege[i].punkte <= u.punkte));
+  assert.equal(unterschied(vorn, vorn), null);
+  // Zahlen aus MASSSTAB
+  const wert = (k, angaben) => { const w = werte(angaben, {})[k]; return Math.round(w * 100); };
+  const teuer = (gebuehr) => wert("kosten", { gebuehr, leben: 0, flug: 0 });
+  assert.deepEqual([teuer(0), teuer(10000), teuer(20000)], [100, 50, 0]);
+  assert.deepEqual(["1", "100", "1500", "–"].map((the) => wert("renommee", { the })), [100, 37, 0, 0]);
+  assert.equal(wert("renommee", { the: "100", theHinweis: "Rang des Hauptcampus Perth" }), 22);
+  assert.deepEqual([1, 4.5].map((sprachnote) => wert("sprache", { sprachnote })), [100, 0]);
+  assert.deepEqual([1, 6].map((standort) => wert("standort", { standort })), [100, 0]);
+});
+
+test("Eigene Kosten und weitere Förderung", () => {
+  const name = "University of Melbourne", vorher = kosten(uni(name), {});
+  const angepasst = mitAnpassungen(unis, { [name]: { flug: uni(name).flug + 500 } });
+  const melbourne = angepasst.find((u) => u.name === name);
+  assert.equal(kosten(melbourne, {}).netto, vorher.netto + 500);
+  assert.equal(melbourne.original, uni(name));
+  assert.equal(angepasst.filter((u) => u.original).length, 1);
+  assert.equal(kosten(uni(name), { stipendium: "1500" }).netto, vorher.netto - 1500);
+  for (const stipendium of ["", "-100", undefined]) assert.equal(kosten(uni(name), { stipendium }).netto, vorher.netto);
+  assert.equal(kosten(uni(name), { stipendium: "99999" }).netto, 0);
+  // Fehlende Angaben lassen sich ergänzen.
+  const luecke = [{ name: "X", gebuehr: 100, leben: 200 }];
+  assert.equal(kosten(mitAnpassungen(luecke, { X: { flug: 50 } })[0], {}).netto, 1150);
 });
 
 test("Kostenbalken und Budgetmarke", () => {

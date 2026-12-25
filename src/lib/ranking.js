@@ -7,6 +7,15 @@ export const KRITERIEN = {
   fach: "Passende Kurse",
 };
 
+// So wird aus einer Angabe ein Wert von 0 bis 100; steht auf der Seite und muss zu werte() passen.
+export const MASSSTAB = {
+  kosten: "0 € Eigenanteil sind 100, ab 20.000 € sind es 0, dazwischen gleichmäßig.",
+  renommee: "Rang 1 ist 100, Rang 100 noch 37, ab Rang 1.500 oder ohne Rang 0. Gilt der Rang nur für den Hauptcampus oder die Mutteruniversität, gehen 15 ab.",
+  sprache: "Aufwand 1 (kein Nachweis) ist 100, Aufwand 4,5 (hoher Testwert) ist 0.",
+  standort: "Note 1 ist 100, Note 6 ist 0. Die Noten sind geschätzt.",
+  fach: "Anteil passender Kurse in Prozent, aus der Recherche.",
+};
+
 // Fördersätze wie im Ausgangsranking: Erasmus+ 2026/27, PROMOS 2027 (HSD), Euro pro Monat.
 const ERASMUS = { Norwegen: 600, Finnland: 600, Niederlande: 540, Österreich: 540, Portugal: 540, Griechenland: 540, Spanien: 540, Türkei: 540 };
 const PROMOS = {
@@ -18,6 +27,12 @@ const STUFEN = { keiner: 1, b2: 1.5, c1: 2.5, ielts60: 3, ielts65: 3.5, ielts70:
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const zahl = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
+// Eigene Kosten je Hochschule (anpassungen[name] = { gebuehr, leben, flug }) ersetzen die hinterlegten; original hält diese fest.
+export const mitAnpassungen = (unis, anpassungen) => unis.map((u) => {
+  const eigene = anpassungen[u.name];
+  return eigene ? { ...u, ...eigene, original: u } : u;
+});
+
 export function kosten(uni, profil) {
   const monate = uni.monate ?? 5;
   const [gebuehr, leben, flug] = [zahl(uni.gebuehr), zahl(uni.leben), zahl(uni.flug)];
@@ -26,8 +41,10 @@ export function kosten(uni, profil) {
   const promos = !erasmus && profil.promos ? (PROMOS[uni.land] ?? 0) * monate : 0;
   // Auslands-BAföG: Gebühren bis 5.600 € plus Reisepauschale, nur mit Anspruch.
   const bafoeg = profil.bafoeg === "ja" ? Math.min(gebuehr, 5600) + (uni.region === "Europa" ? 250 : 500) : 0;
+  // Eigene Angabe für Stipendien und Zuschüsse; als Text aus dem Formular.
+  const weitere = Math.max(0, Number(profil.stipendium) || 0);
   const brutto = gebuehr + leben * monate + flug;
-  return { monate, gebuehr, leben: leben * monate, flug, brutto, erasmus, promos, bafoeg, netto: Math.max(0, brutto - erasmus - promos - bafoeg) };
+  return { monate, gebuehr, leben: leben * monate, flug, brutto, erasmus, promos, bafoeg, weitere, netto: Math.max(0, brutto - erasmus - promos - bafoeg - weitere) };
 }
 
 // Balkenmaße in Prozent der gemeinsamen Skala; abstand < 0 heißt über dem Budget.
@@ -52,9 +69,11 @@ function renommee(uni) {
   return clamp(1 - Math.log(mitte) / Math.log(1500) - abzug);
 }
 
+export const sprachnote = (uni) => uni.sprachnote ?? STUFEN[uni.stufe];
+
 export function werte(uni, profil) {
   const k = kosten(uni, profil);
-  const note = uni.sprachnote ?? STUFEN[uni.stufe];
+  const note = sprachnote(uni);
   return {
     kosten: k ? clamp(1 - k.netto / 20000) : null,
     renommee: renommee(uni),
@@ -70,15 +89,25 @@ export function ranking(unis, profil, gewichte) {
     .map((uni) => {
       const w = werte(uni, profil);
       // Unbekanntes zählt neutral (0,5), damit Lücken weder helfen noch stark schaden.
-      const punkte = summe ? Object.keys(KRITERIEN).reduce((s, k) => s + (gewichte[k] || 0) * (w[k] ?? 0.5), 0) / summe : 0;
+      const beitraege = Object.keys(KRITERIEN).map((k) => {
+        const anteil = summe ? (gewichte[k] || 0) / summe : 0;
+        return { k, wert: w[k], anteil, punkte: anteil * (w[k] ?? 0.5) * 100 };
+      });
       const staerken = Object.keys(KRITERIEN)
         .filter((k) => gewichte[k] > 0 && w[k] >= 0.6)
         .sort((a, b) => gewichte[b] * w[b] - gewichte[a] * w[a])
         .slice(0, 2);
       const unbekannt = Object.keys(KRITERIEN).filter((k) => gewichte[k] > 0 && w[k] === null);
-      return { uni, kosten: kosten(uni, profil), passung: Math.round(punkte * 100), staerken, unbekannt };
+      return { uni, kosten: kosten(uni, profil), passung: Math.round(beitraege.reduce((s, b) => s + b.punkte, 0)), beitraege, staerken, unbekannt };
     })
     .sort((a, b) => b.passung - a.passung || a.uni.name.localeCompare(b.uni.name, "de"));
+}
+
+// Woran der Abstand zweier Einträge am meisten liegt; null bei gleicher Passung.
+export function unterschied(vorn, hinten) {
+  if (vorn.passung === hinten.passung) return null;
+  const [groesster] = vorn.beitraege.map((b, i) => ({ k: b.k, punkte: b.punkte - hinten.beitraege[i].punkte })).sort((a, b) => b.punkte - a.punkte);
+  return { abstand: vorn.passung - hinten.passung, ...groesster };
 }
 
 export const startGewichte = (ziele = []) =>

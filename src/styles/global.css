@@ -87,6 +87,14 @@ section > .haupt { margin-top: 40px; }
 .regler { display: grid; grid-template-columns: minmax(0, 1fr) 2ch; font-size: 14px; }
 .regler output { grid-area: 1 / 2; font-weight: 700; text-align: right; }
 .regler input { grid-column: 1 / -1; width: 100%; min-height: 32px; margin: 0; }
+.gewichtung + .gewichtung { margin-top: 12px; }
+#erklaerung { font-size: 15px; }
+#erklaerung > p { max-width: 64ch; margin: 0; }
+#erklaerung h3 { margin: 24px 0 8px; font-size: 18px; }
+.erklaert { margin: 0 0 16px; }
+.erklaert div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); gap: 0 24px; padding: 8px 0; border-top: 1px solid var(--linie); }
+.erklaert dt { font-weight: 600; }
+.erklaert dd { margin: 0; }
 .auswahl { margin-top: 12px; }
 /* Suche ohne sichtbare Beschriftung (Platzhalter), Budgetfilter daneben. */
 .filter { display: flex; align-items: center; gap: 12px 24px; }
@@ -126,6 +134,17 @@ section > .haupt { margin-top: 40px; }
 .pass { text-align: right; }
 .pass strong { font-size: 20px; line-height: 1.2; }
 .mehr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 40px; padding: 16px 16px 28px 60px; font-size: 15px; }
+.weg, .anpassen { grid-column: 1 / -1; }
+.anpassen fieldset { margin: 0; }
+.anpassen legend { font-size: 18px; }
+.anpassen .felder { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); align-items: start; }
+.weg table { width: 100%; border-collapse: collapse; }
+.weg caption { padding-bottom: 4px; font-size: 18px; font-weight: 700; text-align: left; }
+.weg th, .weg td { padding: 8px 0 8px 12px; border-top: 1px solid var(--linie); vertical-align: top; text-align: right; }
+.weg th:first-child { padding-left: 0; text-align: left; font-weight: 600; }
+.weg thead :is(th, th:first-child) { padding-block: 4px; border: 0; font-size: 14px; font-weight: 400; color: var(--neben); }
+.weg small { font-weight: 400; }
+.weg tfoot :is(th, td) { border-top: 1.5px solid var(--text); font-weight: 700; }
 .mehr dl { margin: 0; }
 .mehr dl div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
 .mehr dt { color: var(--neben); }
@@ -204,7 +223,8 @@ dialog form { margin-top: 12px; }
   .eintrag summary::after { grid-area: 2 / 3; justify-self: end; }
   .pass { grid-area: 1 / 3; }
   .kosten { grid-column: 2; }
-  .mehr { grid-template-columns: minmax(0, 1fr); padding-left: 52px; }
+  .mehr { grid-template-columns: minmax(0, 1fr); padding-left: 16px; }
+  .erklaert div { grid-template-columns: minmax(0, 1fr); }
   dialog { padding: 24px 16px; }
 }
 @media (max-width: 480px) { #regler { grid-template-columns: 1fr 1fr; gap: 8px 16px; } }
