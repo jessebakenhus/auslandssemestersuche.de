@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { balken, kosten, mitAnpassungen, ranking, startGewichte, unterschied, werte, zusammenfuehren } from "./src/lib/ranking.js";
 import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
-import { leseModule } from "./src/lib/modulhandbuch.js";
+import { leseModule, modulFit } from "./src/lib/modulhandbuch.js";
 
 const unis = JSON.parse(await readFile(new URL("./public/unis.json", import.meta.url), "utf8"));
 const uni = (name) => unis.find((u) => u.name === name);
@@ -129,7 +129,7 @@ test("Server: Dateien, fremde Aufrufe, KI aus", async (t) => {
 test("GitHub Pages: statisch, ohne KI und ohne Eingebettetes", async () => {
   const html = await readFile(new URL("./dist-pages/index.html", import.meta.url), "utf8");
   assert.match(html, /<body class="ohne-ki"/);
-  assert.equal(html.match(/<li><button type="button" data-ziel/g).length, 3, "nur der Schritt Recherche ist ausgeblendet");
+  assert.match(html, /<details class="recherche" data-nur-ki/, "die KI-Recherche ist ausgeblendet");
   assert.match(html, /http-equiv="content-security-policy"/);
   assert.doesNotMatch(html, /<script(?![^>]*\s(?:src=|type="application\/ld\+json"))|<style|\sstyle=/, "die CSP verbietet Eingebettetes");
   // Für Suchmaschinen
@@ -197,6 +197,13 @@ test("Globus: jede Hochschule hat einen Ort, die Heimat steckt im Namen", async 
   assert.deepEqual(stadt("Martin-Luther-Universität Halle-Wittenberg"), [12, 51], "die zuerst genannte Stadt zählt");
   assert.equal(heimatOrt("KIT", orte.de), null);
   assert.equal(heimatOrt("", orte.de), null);
+});
+
+test("Modul-Fit zählt nur Module mit Kurs", () => {
+  const module = [{ name: "Mathe", ects: 5 }, { name: "Web", ects: 7.5 }, { name: "Ohne ECTS" }];
+  assert.deepEqual(modulFit(module), { module: 3, gefunden: 0, noetig: 12.5, abgedeckt: 0 });
+  const kurse = { Mathe: { kurs: "Calculus", ects: 6 }, Web: { kurs: " ", ects: 7 }, "Ohne ECTS": { kurs: "Art" }, Abgewaehlt: { kurs: "X", ects: 9 } };
+  assert.deepEqual(modulFit(module, kurse), { module: 3, gefunden: 2, noetig: 12.5, abgedeckt: 6 });
 });
 
 test("Modulhandbuch: Module mit Regeln erkennen", () => {

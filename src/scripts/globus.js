@@ -156,7 +156,7 @@ export async function baueGlobus(huelle, { euro }) {
       const ohne = punkte.filter((p) => p.lon == null).length;
       schreibe(".globus-hinweis", [
         heimat ? "" : profil.hochschule ? `Den Ort von „${profil.hochschule}“ erkenne ich am Namen nicht, deshalb ohne Weg.`
-          : "Trag unter Fragen deine Hochschule ein, dann zeigt der Globus den Weg.",
+          : "Trag deine Heimathochschule ein, dann zeigt der Globus den Weg.",
         ohne ? `${ohne} ohne Koordinate (aus der Recherche), nur in der Liste.` : "",
       ].filter(Boolean).join(" "));
       zeigeZiel();

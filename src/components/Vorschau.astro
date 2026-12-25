@@ -1,13 +1,16 @@
 ---
 import KiAus from "./KiAus.astro";
+import Module from "./Module.astro";
 ---
 
 <dialog id="vorschau" aria-labelledby="v-titel">
   <h2 id="v-titel"></h2>
-  <p class="neben">Vorschau für dein Learning Agreement. Kein offizielles Dokument; Kurse und Anerkennung musst du mit beiden Hochschulen klären.</p>
+  <p>Passen deine Module zu dieser Hochschule? Such zu jedem Modul einen Kurs und trag ihn ein.</p>
+  <Module />
   <div id="v-inhalt"></div>
   <button type="button" class="haupt" id="v-suchen" data-ki data-nur-ki>Passende Kurse suchen</button>
   <KiAus id="v-ki-aus" />
   <p class="status" role="status" id="v-status"></p>
+  <p class="neben">Hilft dir beim Learning Agreement, ist aber kein offizielles Dokument. Kurse und Anerkennung musst du mit beiden Hochschulen klären.</p>
   <form method="dialog"><button>Schließen</button></form>
 </dialog>

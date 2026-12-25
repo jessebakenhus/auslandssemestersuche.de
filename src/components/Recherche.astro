@@ -1,13 +1,30 @@
 ---
+import Auswahl from "./Auswahl.astro";
 import KiAus from "./KiAus.astro";
+
+const sprachen = ["Englisch", "Deutsch", "Spanisch", "Französisch"].map((s) => [s, s]);
 ---
 
-<section data-schritt="3" aria-labelledby="h-recherche" hidden>
-  <h2 id="h-recherche" tabindex="-1">Recherche</h2>
-  <p>Die KI sucht Partnerhochschulen deiner Hochschule und Free-Mover-Möglichkeiten auf offiziellen Seiten. Das dauert einige Minuten und kostet API-Guthaben. Dein Profil und die Modulnamen werden dafür übertragen.</p>
+<details class="recherche" data-nur-ki>
+  <summary>Weitere Hochschulen mit KI suchen</summary>
+  <p>Die KI sucht Partnerhochschulen deiner Hochschule und Free-Mover-Möglichkeiten auf offiziellen Seiten. Das dauert einige Minuten und kostet API-Guthaben, deshalb startet sie nur auf Knopfdruck. Deine Angaben und die Modulnamen werden dafür übertragen.</p>
+  <div class="felder">
+    <label>Studiengang <input name="studiengang"></label>
+    <label>Abschluss
+      <select name="abschluss"><option>Bachelor</option><option>Master</option></select>
+    </label>
+    <label>Semester
+      <select name="semester"><option>Wintersemester</option><option>Sommersemester</option></select>
+    </label>
+    <label>Jahr <input name="jahr" type="number" min="2026" max="2035"></label>
+    <label class="breit">Dein bester Englischnachweis
+      <select name="zertifikat"><option value="keins">Noch keiner</option><option value="abitur">Abiturnote</option><option value="b2">B2</option><option value="c1">C1</option><option value="ielts">IELTS oder TOEFL</option></select>
+    </label>
+    <Auswahl name="sprachen" frage="Sprachen" optionen={sprachen} />
+    <label class="breit">Was willst du konkret erreichen? <textarea name="wunsch" rows="3" maxlength="1000"></textarea></label>
+  </div>
   <p id="bestand" class="neben"></p>
   <button type="button" class="haupt" id="suchen" data-ki>Recherche starten</button>
   <KiAus />
   <p class="status" role="status" id="such-status"></p>
-  <button type="button" data-ziel="4">Zum Ranking</button>
-</section>
+</details>

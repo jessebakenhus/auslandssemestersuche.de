@@ -1,11 +1,38 @@
 ---
 import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
+import Auswahl from "./Auswahl.astro";
+import Recherche from "./Recherche.astro";
+
+const ziele = [["kosten", "Kosten"], ["renommee", "Renommee"], ["sprache", "Sprache"], ["standort", "Standort"], ["fach", "Kurse"]];
+const regionen = ["Europa", "Nordamerika", "Ozeanien", "Asien"].map((r) => [r, r]);
 ---
 
-<section data-schritt="4" aria-labelledby="h-ranking" hidden>
-  <h2 id="h-ranking" tabindex="-1">Dein Ranking</h2>
-  <details class="gewichtung" id="gewichtung" open>
-    <summary>Gewichtung anpassen</summary>
+<section aria-labelledby="h-ranking">
+  <h2 id="h-ranking" tabindex="-1">Finde dein Auslandssemester</h2>
+  <p class="einstieg">Trag ein, was du weißt. Das Ranking passt sich sofort an.</p>
+  <details class="gewichtung" id="antworten" open>
+    <summary>Deine Angaben</summary>
+    <form id="profil">
+      <div class="felder">
+        <label class="doppelt">Heimathochschule <input name="hochschule" autocomplete="organization"></label>
+        <label class="doppelt">Weg
+          <select name="weg"><option value="beides">Partnerhochschule oder Free Mover</option><option value="Partner">Nur Partnerhochschule</option><option value="Free Mover">Nur Free Mover</option></select>
+        </label>
+        <label>Budget (Euro) <input name="budget" type="number" min="0" step="100" inputmode="numeric"></label>
+        <label>Auslands-BAföG
+          <select name="bafoeg"><option value="unsicher">Unsicher</option><option value="ja">Ja</option><option value="nein">Nein</option></select>
+        </label>
+        <label>Stipendien (Euro) <input name="stipendium" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label class="wahl"><input type="checkbox" name="promos"> PROMOS</label>
+        <Auswahl name="ziele" frage="Wichtig" optionen={ziele} />
+        <Auswahl name="regionen" frage="Regionen" optionen={regionen} />
+      </div>
+      <Recherche />
+    </form>
+  </details>
+  <div class="paar">
+  <details class="gewichtung" id="gewichtung">
+    <summary>Gewichtung fein einstellen</summary>
     <fieldset>
       <legend>Was zählt wie viel? (0 = egal, 5 = sehr wichtig)</legend>
       <div id="regler"></div>
@@ -21,7 +48,7 @@ import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
       {Object.entries(MASSSTAB).map(([k, text]) => <div><dt>{KRITERIEN[k]}</dt><dd>{text}</dd></div>)}
     </dl>
   </details>
-  <label class="wahl auswahl"><input type="checkbox" id="f-auswahl" checked> Nur meine Regionen und Wege</label>
+  </div>
   <div class="filter">
     <label class="wahl"><input type="checkbox" id="f-budget"> Nur im Budget</label>
     <label class="suche"><span>Hochschule, Stadt oder Land suchen</span> <input type="search" id="f-text" placeholder="Uni, Stadt, Land"></label>
@@ -39,7 +66,6 @@ import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
       <span><i class="anteil"></i>Dein Anteil</span>
       <span><i class="foerderung"></i>Förderung</span>
       <span id="l-marke"><i class="marke"></i>Dein Budget</span>
-      <button type="button" id="l-ohne" data-ziel="1">Budget eintragen</button>
     </p>
   </div>
   <ol id="zeilen" class="register"></ol>

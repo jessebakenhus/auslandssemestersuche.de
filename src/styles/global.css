@@ -21,15 +21,12 @@ small { display: block; font-size: 14px; line-height: 20px; }
 .neben, small { color: var(--neben); }
 .fehler { color: var(--fehler); }
 code { font-size: .9em; }
-.einstieg { max-width: 48ch; margin: 0 0 24px; font-size: 18px; }
+.einstieg { max-width: 48ch; margin: -8px 0 16px; font-size: 18px; }
 
 /* Gerüst */
 .leiste { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 24px; height: var(--leiste); padding: 0 40px; background: var(--bg); border-bottom: 1px solid var(--linie); view-transition-name: leiste; }
-#schritte { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
-#schritte button { border-color: transparent; }
-#schritte button[aria-current] { background: var(--rosa); color: var(--text); }
 .huelle:has(.globus) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 38vw, 640px); }
-main { width: 100%; max-width: 880px; margin: 0 auto; padding: 48px 40px 80px; }
+main { width: 100%; max-width: 880px; margin: 0 auto; padding: 32px 40px 80px; }
 
 footer { display: flex; gap: 24px; margin-top: 64px; font-size: 14px; }
 footer a { padding: 12px 0; }
@@ -73,7 +70,12 @@ section > .haupt { margin-top: 40px; }
 .liste, .zuordnung { list-style: none; padding: 0; }
 .liste li, .zuordnung li { border-top: 1px solid var(--linie); padding: 12px 0; }
 .liste li { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
-#modulform { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-top: 24px; }
+#module { max-height: 320px; margin: 0; overflow: auto; }
+#modulform { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 16px 0 24px; }
+#module-bereich p { margin: 0 0 12px; }
+#module-bereich .neben { margin-top: 8px; font-size: 14px; }
+.kurs { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; margin-top: 8px; }
+#v-stand { font-size: 20px; font-weight: 700; }
 #modulform label:first-child { flex: 1 1 280px; }
 #modulform label:nth-child(2) { width: 96px; }
 #modulform button { min-height: 48px; }
@@ -87,7 +89,19 @@ section > .haupt { margin-top: 40px; }
 .regler { display: grid; grid-template-columns: minmax(0, 1fr) 2ch; font-size: 14px; }
 .regler output { grid-area: 1 / 2; font-weight: 700; text-align: right; }
 .regler input { grid-column: 1 / -1; width: 100%; min-height: 32px; margin: 0; }
-.gewichtung + .gewichtung { margin-top: 12px; }
+.recherche { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linie); }
+.recherche summary { font-weight: 600; cursor: pointer; }
+/* Zwei Klappen nebeneinander; eine offene nimmt die ganze Breite. */
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.paar [open] { grid-column: 1 / -1; }
+#profil { padding-bottom: 12px; font-size: 15px; }
+.doppelt { grid-column: span 2; }
+#profil .felder { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px 16px; }
+#profil :is(select, input:not([type="checkbox"])) { min-height: 44px; padding-block: 8px; }
+#profil .gruppe { align-items: center; }
+#profil .gruppe p { flex: 0 0 72px; }
+#profil .gruppe .wahl { padding: 4px 12px 4px 10px; gap: 8px; background: var(--bg); }
+#profil .gruppe .wahl:has(:checked) { background: var(--rosa-hell); }
 #erklaerung { font-size: 15px; }
 #erklaerung > p { max-width: 64ch; margin: 0; }
 #erklaerung h3 { margin: 24px 0 8px; font-size: 18px; }
@@ -95,15 +109,14 @@ section > .haupt { margin-top: 40px; }
 .erklaert div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); gap: 0 24px; padding: 8px 0; border-top: 1px solid var(--linie); }
 .erklaert dt { font-weight: 600; }
 .erklaert dd { margin: 0; }
-.auswahl { margin-top: 12px; }
 /* Suche ohne sichtbare Beschriftung (Platzhalter), Budgetfilter daneben. */
-.filter { display: flex; align-items: center; gap: 12px 24px; }
+.filter { display: flex; align-items: center; gap: 12px 24px; margin-top: 20px; }
 .filter .suche { order: -1; flex: 1 1 0; min-width: 0; }
 .filter .suche input { margin: 0; }
 .filter .wahl { flex: none; }
 .suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ansicht { display: none; }
-.kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 32px; margin: 32px 0 12px; }
+.kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 32px; margin: 20px 0 12px; }
 #anzahl { margin: 0; font-weight: 700; }
 #fehlt { margin: 0; font-size: 14px; color: var(--neben); }
 #fehlt:empty { display: none; }
@@ -116,6 +129,8 @@ section > .haupt { margin-top: 40px; }
 .marke { background: var(--text); }
 
 .register { list-style: none; margin: 0 -16px 32px; padding: 0; }
+.leer { padding: 24px 16px; border-top: 1px solid var(--linie); }
+.leer p { max-width: 56ch; margin: 0 0 16px; }
 .eintrag { border-top: 1px solid var(--linie); background: var(--bg); }
 .eintrag summary { display: grid; grid-template-columns: 28px minmax(0, 1fr) 176px 56px 10px; gap: 4px 16px; align-items: center; padding: 16px; border-radius: 12px; list-style: none; cursor: pointer; }
 .eintrag summary::-webkit-details-marker { display: none; }
@@ -197,25 +212,15 @@ dialog form { margin-top: 12px; }
 @media (max-width: 1080px) {
   :root { --leiste: 56px; }
   .leiste { position: relative; padding: 0 16px; border: 0; }
-  html { scroll-padding: 80px 0 88px; }
-  /* Schritte als Leiste am unteren Rand, in Reichweite des Daumens. */
-  .leiste nav { position: fixed; inset: auto 0 0; z-index: 3; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--linie); view-transition-name: schritte; }
-  #schritte { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  #schritte button { width: 100%; padding-inline: 4px; font-size: 15px; }
+  html { scroll-padding: 80px 0 16px; }
   .huelle:has(.globus) { grid-template-columns: minmax(0, 1fr); }
-  main { max-width: none; padding: 32px 16px 120px; }
+  main { max-width: none; padding: 32px 16px 48px; }
 
   .globus { display: none; position: relative; top: 0; height: auto; padding: 24px 16px; }
-  /* Bei den Fragen ein Band mit angeschnittener Kugel, im Ranking auf Wunsch der ganze Globus. */
-  [data-schritt-offen="1"] .globus { display: block; order: -1; min-height: 216px; overflow: hidden; }
-  [data-schritt-offen="1"] .kugel { position: absolute; top: 12px; right: -120px; width: 300px; height: 300px; pointer-events: none; }
-  [data-schritt-offen="1"] .ziel { position: relative; width: calc(100% - 184px); }
-  [data-schritt-offen="1"] .ziel-name { font-size: 22px; }
-  [data-schritt-offen="1"] :is(#reise, .globus-legende, .globus-hinweis, .zoom) { display: none; }
-  [data-schritt-offen="4"][data-ansicht="globus"] .globus { display: flex; padding-bottom: 104px; }
-  [data-schritt-offen="4"][data-ansicht="globus"] .kugel { flex: none; aspect-ratio: 1; }
-  [data-schritt-offen="4"][data-ansicht="globus"] main { padding-bottom: 24px; }
-  [data-schritt-offen="4"][data-ansicht="globus"] section > :is(.kopfzeile, .register, .neben, #neu) { display: none; }
+  [data-ansicht="globus"] .globus { display: flex; }
+  [data-ansicht="globus"] .kugel { flex: none; aspect-ratio: 1; }
+  [data-ansicht="globus"] main { padding-bottom: 24px; }
+  [data-ansicht="globus"] section > :is(.kopfzeile, .register, .neben, #neu) { display: none; }
   .ansicht { display: inline-flex; margin-top: 16px; }
 
   .filter { position: sticky; top: 0; z-index: 2; gap: 12px; margin-inline: -16px; padding: 8px 16px; background: var(--bg); view-transition-name: filter; }
@@ -224,7 +229,8 @@ dialog form { margin-top: 12px; }
   .pass { grid-area: 1 / 3; }
   .kosten { grid-column: 2; }
   .mehr { grid-template-columns: minmax(0, 1fr); padding-left: 16px; }
-  .erklaert div { grid-template-columns: minmax(0, 1fr); }
+  .erklaert div, .paar { grid-template-columns: minmax(0, 1fr); }
+  #profil .gruppe p { flex-basis: 100%; }
   dialog { padding: 24px 16px; }
 }
 @media (max-width: 480px) { #regler { grid-template-columns: 1fr 1fr; gap: 8px 16px; } }

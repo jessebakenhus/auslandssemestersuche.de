@@ -60,3 +60,10 @@ export function leseModule(text) {
   }
   return [...gesehen.values()].slice(0, 200);
 }
+
+// Wie viele der Module haben an einer Hochschule einen Kurs, und wie viele ECTS decken diese Kurse ab?
+export function modulFit(module, kurse = {}) {
+  const gefunden = module.filter((m) => kurse[m.name]?.kurs?.trim());
+  const summe = (liste, ects) => liste.reduce((s, m) => s + (ects(m) || 0), 0);
+  return { module: module.length, gefunden: gefunden.length, noetig: summe(module, (m) => m.ects), abgedeckt: summe(gefunden, (m) => kurse[m.name].ects) };
+}

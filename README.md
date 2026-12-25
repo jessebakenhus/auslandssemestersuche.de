@@ -1,6 +1,6 @@
 # auslandssemestersuche.de
 
-Lokale Web-App, die beim Finden eines Auslandssemesters hilft: Fragen, Modulhandbuch hochladen, Recherche, einstellbares Ranking, Tabelle mit Vorschau fürs Learning Agreement.
+Lokale Web-App, die beim Finden eines Auslandssemesters hilft: Fragen, Recherche, einstellbares Ranking und je Hochschule ein Modul-Fit (eigene Module oder Modulhandbuch gegen Kurse vor Ort) fürs Learning Agreement.
 
 ## Starten
 
@@ -37,7 +37,7 @@ Ohne Schlüssel funktionieren Fragen, Modulhandbuch, Ranking und Tabelle. Mit Sc
 | `src/lib/ai.js` | die zwei KI-Aufrufe mit Websuche, für Claude und OpenAI |
 | `src/lib/modulhandbuch.js` | liest Module aus dem PDF-Text, ohne KI |
 | `src/middleware.js` | nimmt nur lokale Aufrufe an, setzt CSP |
-| `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine, je Schritt eine Komponente |
+| `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine; Angaben, Ranking und Globus in einer Ansicht |
 | `src/scripts/app.js` | Verhalten im Browser |
 | `src/lib/ranking.js` | Kosten und Ranking |
 | `src/styles/global.css` | Gestaltung |

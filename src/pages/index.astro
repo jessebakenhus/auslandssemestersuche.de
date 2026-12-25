@@ -1,25 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Fragen from "../components/Fragen.astro";
-import Module from "../components/Module.astro";
-import Recherche from "../components/Recherche.astro";
 import Ranking from "../components/Ranking.astro";
 import Globus from "../components/Globus.astro";
 import Vorschau from "../components/Vorschau.astro";
-
-const schritte = ["Fragen", "Module", "Recherche", "Ranking"];
 ---
 
 <Layout>
-  <nav slot="schritte" aria-label="Schritte">
-    <ol id="schritte">
-      {schritte.map((name, i) => <li data-nur-ki={name === "Recherche" || undefined}><button type="button" data-ziel={i + 1}>{name}</button></li>)}
-    </ol>
-  </nav>
-
-  <Fragen />
-  <Module />
-  <Recherche />
   <Ranking />
 
   <Globus slot="globus" />

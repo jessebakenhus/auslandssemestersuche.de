@@ -1,4 +1,4 @@
-import { leseModule } from "../lib/modulhandbuch.js";
+import { leseModule, modulFit } from "../lib/modulhandbuch.js";
 import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen } from "../lib/ranking.js";
 
 const SPEICHER = "auslandssemestersuche";
@@ -17,13 +17,13 @@ function link(url, text) {
 }
 
 const leer = () => ({
-  schritt: 1,
   profil: { hochschule: "", studiengang: "", abschluss: "Bachelor", semester: "Sommersemester", jahr: new Date().getFullYear() + 1, budget: "", bafoeg: "unsicher", promos: false, stipendium: "", zertifikat: "keins", sprachen: [], regionen: [], weg: "beides", ziele: [], wunsch: "" },
   gewichte: startGewichte(),
   module: [],
   recherche: [],
   agreements: {},
   anpassungen: {},
+  kurse: {}, // je Hochschule und Modul der selbst gefundene Kurs
 });
 let state = leer();
 // localStorage kann fehlen (privates Fenster); dann gilt der Stand nur für diesen Besuch.
@@ -56,22 +56,7 @@ async function mitStatus(knopf, status, text, arbeit) {
   }
 }
 
-/* Schritte */
-function zeige(schritt, fokus = true) {
-  state.schritt = schritt;
-  speichern();
-  document.body.dataset.schrittOffen = schritt;
-  $$("[data-schritt]").forEach((s) => { s.hidden = Number(s.dataset.schritt) !== schritt; });
-  $$("#schritte button").forEach((b) => {
-    if (Number(b.dataset.ziel) === schritt) b.setAttribute("aria-current", "step");
-    else b.removeAttribute("aria-current");
-  });
-  if (schritt === 3) zeigeBestand();
-  if (schritt === 4) zeigeRanking();
-  if (fokus) { $(`[data-schritt="${schritt}"] h2`).focus({ preventScroll: true }); scrollTo(0, 0); }
-}
-
-/* Schritt 1: Fragen */
+/* Angaben */
 const form = $("#profil");
 function formularFuellen() {
   for (const [name, wert] of Object.entries(state.profil)) {
@@ -85,15 +70,19 @@ function profilUebernehmen(neu) {
   const zieleVorher = String(state.profil.ziele);
   state.profil = { ...state.profil, ...neu };
   // Neue Ziele setzen die Regler neu; danach gelten wieder die eigenen Einstellungen.
-  if (String(state.profil.ziele) !== zieleVorher) state.gewichte = startGewichte(state.profil.ziele);
+  if (String(state.profil.ziele) !== zieleVorher) {
+    state.gewichte = startGewichte(state.profil.ziele);
+    baueRegler();
+  }
   speichern();
   zeigeReise();
-  zeigeZeilen(); // der Globus zeigt schon beim Ausfüllen, wer vorn liegt
+  zeigeBestand();
+  zeigeZeilen();
 }
 // Eckdaten im Kopf, nur was schon eingetragen ist.
 function zeigeReise() {
   const p = state.profil;
-  const daten = [["Ab", p.hochschule], ["Semester", p.semester && `${p.semester} ${p.jahr ?? ""}`.trim()], ["Budget", Number(p.budget) > 0 && euro(Number(p.budget))]]
+  const daten = [["Ab", p.hochschule], ["Budget", Number(p.budget) > 0 && euro(Number(p.budget))]]
     .filter(([, wert]) => wert);
   $("#reise").replaceChildren(...daten.map(([name, wert]) => el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
   $("#reise").hidden = !daten.length;
@@ -107,13 +96,14 @@ form.addEventListener("input", () => {
 });
 form.addEventListener("submit", (e) => e.preventDefault());
 
-/* Schritt 2: Modulhandbuch */
+/* Module, im Fenster der Hochschule */
 function zeigeModule() {
+  if (vorschauUni) zeigeVorschau();
   const liste = $("#module");
   if (!state.module.length) return liste.replaceChildren(el("li", { className: "neben", textContent: "Noch keine Module" }));
   liste.replaceChildren(...state.module.map((m, i) => {
     const haken = el("input", { type: "checkbox", checked: Boolean(m.gewaehlt) });
-    haken.addEventListener("change", () => { m.gewaehlt = haken.checked; state.agreements = {}; speichern(); });
+    haken.addEventListener("change", () => { m.gewaehlt = haken.checked; state.agreements = {}; speichern(); zeigeVorschau(); });
     const weg = el("button", { type: "button", textContent: "Entfernen", ariaLabel: `${m.name} entfernen` });
     weg.addEventListener("click", () => { state.module.splice(i, 1); state.agreements = {}; speichern(); zeigeModule(); });
     // Der Inhalt bleibt für die Kurssuche gespeichert, ist für die Liste aber zu lang.
@@ -150,7 +140,7 @@ $("#pdf").addEventListener("change", (e) => {
       text += inhalt.items.map((t) => t.str + (t.hasEOL ? "\n" : "")).join("") + "\n";
     }
     const gefunden = leseModule(text);
-    if (!gefunden.length) throw new Error("Im PDF wurden keine Module erkannt. Trag sie unten selbst ein.");
+    if (!gefunden.length) throw new Error("Im PDF wurden keine Module erkannt. Trag sie oben selbst ein.");
     state.module = gefunden.map((m) => ({ ...m, gewaehlt: false }));
     state.agreements = {};
     speichern();
@@ -159,7 +149,7 @@ $("#pdf").addEventListener("change", (e) => {
   });
 });
 
-/* Schritt 3: Recherche */
+/* Recherche */
 const alleUnis = () => mitAnpassungen(zusammenfuehren(basis, state.recherche, state.profil), state.anpassungen);
 function zeigeBestand() {
   const partner = istHsd(state.profil.hochschule)
@@ -172,12 +162,14 @@ $("#suchen").addEventListener("click", () => {
     const { hochschulen } = await api("/api/research", { profile: state.profil, modules: state.module.filter((m) => m.gewaehlt) });
     state.recherche = hochschulen.filter((h) => h.name && /^https?:\/\//i.test(h.quelle));
     speichern();
+    formulare.clear(); // die hinterlegten Kosten können jetzt andere sein
     zeigeBestand();
+    zeigeZeilen();
     return `Gefundene Hochschulen mit Quelle: ${state.recherche.length}`;
   });
 });
 
-/* Schritt 4: Ranking und Tabelle */
+/* Ranking und Tabelle */
 function baueRegler() {
   $("#regler").replaceChildren(...Object.entries(KRITERIEN).map(([key, name]) => {
     const wert = el("output", { textContent: state.gewichte[key] });
@@ -191,7 +183,6 @@ function baueRegler() {
     return el("label", { className: "regler" }, el("span", { textContent: name }), regler, wert);
   }));
 }
-function zeigeRanking() { baueRegler(); zeigeZeilen(); }
 
 let globus = null;
 // Am Handy teilen sich Liste und Globus den Platz, sonst stehen sie nebeneinander.
@@ -201,7 +192,6 @@ function setzeAnsicht(ansicht) {
 }
 $$("button[data-ansicht]").forEach((knopf) => knopf.addEventListener("click", () => setzeAnsicht(knopf.dataset.ansicht)));
 $("#ziel-oeffnen").addEventListener("click", (e) => {
-  zeige(4, false);
   setzeAnsicht("liste");
   const details = $$(".eintrag").find((z) => z.dataset.name === e.currentTarget.dataset.name)?.firstElementChild;
   if (!details) return;
@@ -209,8 +199,8 @@ $("#ziel-oeffnen").addEventListener("click", (e) => {
   $("summary", details).focus({ preventScroll: true });
   details.scrollIntoView({ block: "start" });
 });
-// Am Handy verdecken die Regler sonst den ganzen ersten Bildschirm.
-if (matchMedia("(max-width: 1080px)").matches) $("#gewichtung").open = false;
+// Am Handy verdecken die Angaben sonst die Liste; beim ersten Besuch bleiben sie offen.
+if (matchMedia("(max-width: 1080px)").matches && JSON.stringify(state.profil) !== JSON.stringify(leer().profil)) $("#antworten").open = false;
 function sanft(neuZeichnen) {
   if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return neuZeichnen();
   document.startViewTransition(neuZeichnen);
@@ -249,37 +239,37 @@ function rechnung(k, uni) {
     ["Dein Anteil", euro(k.netto)]]);
 }
 
-// Eigene Annahmen je Hochschule. Gerechnet wird beim Absenden, weil die Zeile dabei neu gebaut wird und den Platz wechseln kann.
+// Eigene Annahmen je Hochschule, live gerechnet. Das Formular bleibt beim Neuzeichnen dasselbe Element, sonst ginge die Eingabe verloren.
 const KOSTENFELDER = { gebuehr: "Studiengebühr", leben: "Leben pro Monat", flug: "Flug" };
+const formulare = new Map();
 function kostenForm(uni) {
-  const original = uni.original ?? uni;
-  const uebernehmen = (eigene) => {
-    if (Object.keys(eigene).length) state.anpassungen[uni.name] = eigene;
-    else delete state.anpassungen[uni.name];
-    speichern();
-    sanft(() => {
-      zeigeZeilen();
-      const zeile = $$(".eintrag").find((z) => z.dataset.name === uni.name);
-      if (!zeile) return;
-      $("summary", zeile).focus({ preventScroll: true });
-      zeile.scrollIntoView({ block: "start" });
-    });
-  };
-  const felder = Object.entries(KOSTENFELDER).map(([feld, name]) => el("label", {}, name,
-    el("input", { name: feld, type: "number", min: 0, step: "any", inputMode: "decimal", value: uni[feld] ?? "", placeholder: original[feld] ?? "unbekannt" }),
-    uni.original && uni[feld] !== original[feld] && el("small", { textContent: original[feld] == null ? "vorher unbekannt" : `hinterlegt: ${euro(original[feld])}` })));
-  const zurueck = uni.original && el("button", { type: "button", textContent: "Zurücksetzen", ariaLabel: `Kosten für ${uni.name} zurücksetzen` });
-  if (zurueck) zurueck.addEventListener("click", () => uebernehmen({}));
+  if (!formulare.has(uni.name)) formulare.set(uni.name, baueKostenForm(uni.name, uni, uni.original ?? uni));
+  const formular = formulare.get(uni.name);
+  $("button", formular).hidden = !uni.original;
+  return formular;
+}
+function baueKostenForm(name, werte, original) {
+  const felder = Object.keys(KOSTENFELDER).map((feld) => el("input", { name: feld, type: "number", min: 0, step: "any", inputMode: "decimal", value: werte[feld] ?? "", placeholder: original[feld] ?? "unbekannt" }));
+  const zurueck = el("button", { type: "button", textContent: "Zurücksetzen", ariaLabel: `Kosten für ${name} zurücksetzen` });
   const formular = el("form", { className: "anpassen" },
     el("fieldset", {}, el("legend", { textContent: "Kosten selbst anpassen (Euro)" }),
-      el("div", { className: "felder" }, ...felder),
-      el("p", { className: "taten" }, el("button", { type: "submit", textContent: "Neu berechnen" }), zurueck)));
-  formular.addEventListener("submit", (e) => {
-    e.preventDefault();
-    // Leer oder unverändert heißt: der hinterlegte Wert gilt.
-    uebernehmen(Object.fromEntries(Object.keys(KOSTENFELDER)
-      .map((feld) => [feld, formular.elements[feld].valueAsNumber])
-      .filter(([feld, wert]) => Number.isFinite(wert) && wert !== original[feld])));
+      el("div", { className: "felder" }, ...felder.map((feld) => el("label", {}, KOSTENFELDER[feld.name], feld,
+        el("small", { textContent: original[feld.name] == null ? "nicht hinterlegt" : `hinterlegt: ${euro(original[feld.name])}` })))),
+      el("p", { className: "taten" }, zurueck)));
+  formular.addEventListener("input", () => {
+    // Leer, ungültig oder unverändert heißt: der hinterlegte Wert gilt.
+    const eigene = Object.fromEntries(felder.map((feld) => [feld.name, feld.valueAsNumber])
+      .filter(([feld, wert]) => wert >= 0 && wert !== original[feld]));
+    if (Object.keys(eigene).length) state.anpassungen[name] = eigene;
+    else delete state.anpassungen[name];
+    speichern();
+    zeigeZeilen();
+  });
+  formular.addEventListener("submit", (e) => e.preventDefault());
+  zurueck.addEventListener("click", () => {
+    felder.forEach((feld) => { feld.value = original[feld.name] ?? ""; });
+    felder[0].focus({ preventScroll: true });
+    formular.dispatchEvent(new Event("input"));
   });
   return formular;
 }
@@ -303,9 +293,9 @@ function zeigeWirkung(alle) {
     ["PROMOS", p.promos ? "Senkt deinen Anteil um den Fördersatz des Landes, wo es kein Erasmus+ gibt." : "Nicht eingerechnet."],
     ["Weitere Förderung", Number(p.stipendium) > 0 ? `Senkt deinen Anteil bei jeder Hochschule um ${euro(Number(p.stipendium))}.` : "Nichts eingetragen."],
     ["Eigene Kosten", angepasste.length ? `Selbst angepasst bei: ${angepasste.join(", ")}. Dort gelten deine Beträge.` : "Keine. Du kannst Gebühr, Leben und Flug bei jeder Hochschule in der Liste ändern."],
-    ["Regionen und Weg", `${!weg ? "Alle Hochschulen passen zu deiner Auswahl." : `${weg} ${weg === 1 ? "Hochschule passt" : "Hochschulen passen"} nicht zu deiner Auswahl, ${$("#f-auswahl").checked ? "ausgeblendet" : "trotzdem gezeigt, weil der Filter aus ist"}.`} Punkte ändern sich dadurch nicht.`],
+    ["Regionen und Weg", `${!weg ? "Alle Hochschulen passen zu deiner Auswahl." : `${weg} ${weg === 1 ? "Hochschule ist" : "Hochschulen sind"} ausgeblendet, weil sie nicht zu deiner Auswahl passen.`} Punkte ändern sich dadurch nicht.`],
     ["Budget", "Ändert keine Punkte. Es setzt die Marke im Balken und wirkt über den Filter „Nur im Budget“."],
-    ["Ohne Einfluss auf die Punkte", `Studiengang, Abschluss, Semester, Jahr, Englischnachweis, Unterrichtssprachen, dein Wunschtext und deine Module.${ki ? " Sie helfen nur bei der Recherche und der Kurssuche." : ""}`],
+    ["Ohne Einfluss auf die Punkte", import.meta.env.PUBLIC_OHNE_KI ? "Dein Modul-Fit." : "Dein Modul-Fit und die Angaben für die KI-Suche."],
   ];
   $("#wirkung").replaceChildren(...zeilen.map(([name, wert]) => el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
 }
@@ -344,20 +334,37 @@ function rechenweg(sichtbar, i, platzGesamt) {
     el("p", { textContent: [platzText(sichtbar, i), platzGesamt !== i + 1 && `Ohne Filter und Suche wäre es Platz ${platzGesamt}.`].filter(Boolean).join(" ") }));
 }
 
+function leereListe(ohnePartner) {
+  const knopf = el("button", { type: "button", textContent: "Alle Hochschulen zeigen" });
+  knopf.addEventListener("click", () => {
+    $("#f-budget").checked = false;
+    $("#f-text").value = "";
+    profilUebernehmen({ regionen: [], weg: "beides" });
+    formularFuellen();
+    $("#h-ranking").focus({ preventScroll: true });
+  });
+  return el("li", { className: "leer" },
+    el("p", { textContent: ohnePartner ? "Für deine Heimathochschule sind keine Partnerhochschulen hinterlegt. Als Free Mover kannst du dich trotzdem bewerben."
+      : "Mit diesen Filtern passt keine Hochschule. Lockere Budget, Regionen oder Suche, oder lass dir alle zeigen." }), knopf);
+}
+
 function zeigeZeilen() {
   const p = state.profil;
   const budget = Number(p.budget);
   const suche = $("#f-text").value.trim().toLowerCase();
   const alle = ranking(alleUnis(), p, state.gewichte);
-  const sichtbar = alle.filter(({ uni, kosten }) =>
-    (!$("#f-auswahl").checked || !ausgeblendet(uni, p)) &&
+  // Wer gerade Kosten eintippt, behält Zeile, Fokus und Bildschirmposition, auch wenn sich der Platz ändert.
+  const feld = document.activeElement?.closest(".anpassen") && document.activeElement;
+  const bearbeitet = feld && feld.closest(".eintrag").dataset.name;
+  const hoehe = feld && feld.getBoundingClientRect().top;
+  const sichtbar = alle.filter(({ uni, kosten }) => uni.name === bearbeitet || (
+    !ausgeblendet(uni, p) &&
     (!$("#f-budget").checked || !(budget > 0) || (kosten && kosten.netto <= budget)) &&
-    `${uni.name} ${uni.stadt} ${uni.land}`.toLowerCase().includes(suche));
+    `${uni.name} ${uni.stadt} ${uni.land}`.toLowerCase().includes(suche)));
   globus?.zeige(sichtbar, p);
   zeigeWirkung(alle);
   $("#anzahl").textContent = `${sichtbar.length} von ${alle.length} Hochschulen nach Passung` + (p.abschluss === "Master" ? ". Achtung: Die vorhandenen Daten gelten für den Bachelor." : "");
   $("#l-marke").hidden = !(budget > 0);
-  $("#l-ohne").hidden = budget > 0;
 
   // Was den meisten fehlt, steht einmal oben; in der Zeile nur die Ausnahmen.
   const luecken = Object.keys(KRITERIEN)
@@ -374,7 +381,7 @@ function zeigeZeilen() {
   const platz = new Map(alle.map((z, i) => [z, i + 1]));
   $("#zeilen").replaceChildren(...sichtbar.map((zeile, i) => {
     const { uni, kosten, passung } = zeile;
-    const knopf = el("button", { type: "button", textContent: "Learning Agreement", ariaLabel: `Learning Agreement für ${uni.name}` });
+    const knopf = el("button", { type: "button", className: "fit", textContent: "Modul-Fit prüfen", ariaLabel: `Modul-Fit prüfen für ${uni.name}` });
     knopf.addEventListener("click", () => oeffneVorschau(uni));
     const partner = uni.weg === "Partner";
     const kopf = el("summary", {},
@@ -390,7 +397,7 @@ function zeigeZeilen() {
         rechenweg(sichtbar, i, platz.get(zeile)),
         rechnung(kosten, uni),
         el("div", {},
-          paare("fakten", [["Unterricht", uni.sprache]]),
+          paare("fakten", [["Unterricht", uni.sprache], ["Modul-Fit", fitText(uni)]]),
           uni.notiz && el("p", { textContent: uni.notiz }),
           uni.fachText && el("p", { textContent: uni.fachText }),
           el("p", { className: "taten" }, knopf, link(uni.quelle, "Quelle"))),
@@ -400,8 +407,13 @@ function zeigeZeilen() {
     if (offen.has(uni.name) && $("details", eintrag)) $("details", eintrag).open = true;
     return eintrag;
   }));
+  if (!sichtbar.length && alle.length) $("#zeilen").append(leereListe(p.weg === "Partner" && !alle.some(({ uni }) => uni.weg === "Partner")));
+  if (feld) {
+    feld.focus({ preventScroll: true });
+    scrollBy({ top: feld.getBoundingClientRect().top - hoehe, behavior: "instant" });
+  }
 }
-["#f-auswahl", "#f-budget"].forEach((sel) => $(sel).addEventListener("change", () => sanft(zeigeZeilen)));
+$("#f-budget").addEventListener("change", () => sanft(zeigeZeilen));
 $("#f-text").addEventListener("input", zeigeZeilen);
 $("#neu").addEventListener("click", () => {
   if (!confirm("Profil, Module, Recherche und eigene Kosten wirklich löschen?")) return;
@@ -409,37 +421,64 @@ $("#neu").addEventListener("click", () => {
   location.reload();
 });
 
-/* Learning-Agreement-Vorschau */
+/* Modul-Fit: Kurse der Hochschule zu den eigenen Modulen */
 let vorschauUni;
+const gewaehlteModule = () => state.module.filter((m) => m.gewaehlt);
+// Stand als Satz; leer, solange noch kein Kurs eingetragen ist.
+function fitText(uni) {
+  const fit = modulFit(gewaehlteModule(), state.kurse[uni.name]);
+  return fit.gefunden ? `${fit.gefunden} von ${fit.module} Modulen, ${fit.abgedeckt.toLocaleString("de-DE")} von ${fit.noetig.toLocaleString("de-DE")} ECTS` : "";
+}
+function zeigeStand() {
+  $("#v-stand").textContent = fitText(vorschauUni) || "Noch kein Kurs eingetragen";
+}
+function kursFelder(m) {
+  const kurse = (state.kurse[vorschauUni.name] ??= {});
+  const eintrag = kurse[m.name] ?? {};
+  const kurs = el("input", { value: eintrag.kurs ?? "", maxLength: 200 });
+  const ects = el("input", { type: "number", min: 0, step: "any", inputMode: "decimal", value: eintrag.ects ?? "" });
+  const felder = el("div", { className: "kurs" }, el("label", {}, "Kurs dort", kurs), el("label", {}, "ECTS", ects));
+  felder.addEventListener("input", () => {
+    kurse[m.name] = { kurs: kurs.value, ects: ects.valueAsNumber > 0 ? ects.valueAsNumber : undefined };
+    speichern();
+    zeigeStand();
+  });
+  return felder;
+}
 function zeigeVorschau() {
-  const gewaehlt = state.module.filter((m) => m.gewaehlt);
+  const gewaehlt = gewaehlteModule();
   const ergebnis = state.agreements[vorschauUni.name];
   $("#v-suchen").hidden = !gewaehlt.length;
   $("#v-ki-aus").hidden = ki || !gewaehlt.length;
-  if (!gewaehlt.length) {
-    const knopf = el("button", { type: "button", textContent: "Module auswählen" });
-    knopf.addEventListener("click", () => { $("#vorschau").close(); zeige(2); });
-    return $("#v-inhalt").replaceChildren(el("p", { textContent: "Wähle zuerst die Module aus, die du im Ausland ersetzen willst." }), knopf);
-  }
+  if (!gewaehlt.length) return $("#v-inhalt").replaceChildren(el("p", { textContent: "Trag oben mindestens ein Modul ein und hake es an." }));
   const zeilen = gewaehlt.map((m) => {
     const treffer = ergebnis?.zuordnungen.filter((z) => z.modul === m.name && z.kurs) ?? [];
-    const kurse = treffer.map((z) => el("p", {}, z.kurs + (z.ects ? ` (${z.ects} ECTS) ` : " "), link(z.url, "Quelle"), z.begruendung && el("small", { textContent: z.begruendung })));
     return el("li", {},
       el("strong", { textContent: m.name + (m.ects ? ` (${m.ects} ECTS)` : "") }),
-      ...(kurse.length ? kurse : [el("p", { className: "neben", textContent: ergebnis ? "Kein passender Kurs gefunden." : "Kurs an der Gasthochschule: noch offen" })]));
+      ...treffer.map((z) => el("p", {}, `Vorschlag der KI: ${z.kurs}${z.ects ? ` (${z.ects} ECTS) ` : " "}`, link(z.url, "Quelle"), z.begruendung && el("small", { textContent: z.begruendung }))),
+      ergebnis && !treffer.length && el("p", { className: "neben", textContent: "Die KI hat keinen passenden Kurs gefunden." }),
+      kursFelder(m));
   });
-  const summe = gewaehlt.reduce((s, m) => s + (m.ects || 0), 0);
-  $("#v-inhalt").replaceChildren(el("ul", { className: "zuordnung" }, ...zeilen),
-    el("p", { textContent: `Zu ersetzen: ${summe} ECTS` }),
+  $("#v-inhalt").replaceChildren(
+    el("p", { id: "v-stand", role: "status" }),
+    el("p", {}, link(`https://duckduckgo.com/?q=${encodeURIComponent(`${vorschauUni.name} course catalogue exchange students`)}`, "Kursverzeichnis im Web suchen")),
+    el("ul", { className: "zuordnung" }, ...zeilen),
     ergebnis?.hinweis ? el("p", { textContent: ergebnis.hinweis }) : "");
+  zeigeStand();
 }
 function oeffneVorschau(uni) {
   vorschauUni = uni;
   $("#v-titel").textContent = uni.name;
-  $("#v-status").textContent = "";
+  $("#v-status").textContent = $("#pdf-status").textContent = "";
+  $("#module-bereich").open = !gewaehlteModule().length;
   zeigeVorschau();
   $("#vorschau").showModal();
 }
+// Der Fit steht auch in der Liste; der Fokus geht zurück auf den Knopf, der das Fenster geöffnet hat.
+$("#vorschau").addEventListener("close", () => {
+  zeigeZeilen();
+  $$(".eintrag").find((z) => z.dataset.name === vorschauUni.name)?.querySelector(".fit").focus({ preventScroll: true });
+});
 $("#v-suchen").addEventListener("click", () => {
   const uni = vorschauUni;
   mitStatus($("#v-suchen"), $("#v-status"), "Die KI durchsucht das Kursangebot. Das dauert ein paar Minuten …", async () => {
@@ -450,10 +489,6 @@ $("#v-suchen").addEventListener("click", () => {
 });
 
 /* Start */
-document.addEventListener("click", (e) => {
-  const ziel = e.target.closest("[data-ziel]");
-  if (ziel) zeige(Number(ziel.dataset.ziel));
-});
 formularFuellen();
 zeigeReise();
 zeigeModule();
@@ -470,7 +505,9 @@ try {
 }
 $$(".ki-aus").forEach((hinweis) => { hinweis.hidden = ki; });
 $$("[data-ki]").forEach((knopf) => { knopf.disabled = !ki; });
-zeige(state.schritt, false);
+baueRegler();
+zeigeBestand();
+zeigeZeilen();
 // Der Globus lädt d3 und die Kartendaten erst, wenn die Seite schon bedienbar ist.
 try {
   globus = await import("./globus.js").then((m) => m.baueGlobus($("#globus"), { euro }));
