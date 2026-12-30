@@ -1,0 +1,67 @@
+---
+import Layout from "../layouts/Layout.astro";
+import raenge from "../../public/raenge.json";
+
+const herkunft = {
+  THE: ["Times Higher Education", "Forschung, Lehre, Zitate, Ruf"],
+  QS: ["QS World University Rankings", "Ruf bei Forschenden und Arbeitgebern"],
+  ARWU: ["Shanghai-Ranking (ARWU)", "Preise, Veröffentlichungen, Zitate"],
+  USNWR: ["U.S. News Best Global Universities", "Forschung und Ruf"],
+  CWUR: ["Center for World University Rankings", "Karriere, Ausbildung, Forschung"],
+  RUR: ["Round University Ranking", "Lehre, Forschung, Internationales, Finanzen"],
+  Leiden: ["Leiden Ranking Open Edition", "nur Veröffentlichungen, offene Daten"],
+};
+const listen = Object.entries(raenge.listen).sort(([, a], [, b]) => b.gewicht - a.gewicht);
+const stand = new Date(raenge.stand).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+// Ausgabe von rankings/auswerten.py, Lauf vom 30.12.2026
+const vergleich = [["Konsensmodell", "0,800", "0,800"], ["Median der Ränge", "0,786", "0,806"], ["Mittel der Ränge", "0,776", "0,806"], ["Reciprocal Rank Fusion", "0,718", "0,800"], ["nur QS", "0,758", "0,843"], ["nur THE", "0,814", "0,828"]];
+---
+
+<Layout titel="Methodik" beschreibung="So entsteht der Konsensrang der Auslandssemestersuche: sieben Hochschulrankings, ein statistisches Modell, geprüfte Vorhersagen und offene Grenzen.">
+  <article class="text">
+    <h2>So entsteht der Konsensrang</h2>
+    <p>Jedes Hochschulranking misst etwas anderes, und oft widersprechen sie sich. Diese Seite rechnet deshalb aus sieben Rankings einen eigenen Rang und zeigt, wie unsicher er ist. Stand der Listen: {stand}.</p>
+
+    <h3>Welche Rankings einfließen</h3>
+    <table class="werte">
+      <thead><tr><th scope="col">Ranking</th><th scope="col">Hochschulen</th><th scope="col">Gewicht</th></tr></thead>
+      <tbody>
+        {listen.map(([k, l]) => <tr><th scope="row">{herkunft[k][0]}<small>{herkunft[k][1]}</small></th><td>{l.hochschulen.toLocaleString("de-DE")}</td><td>{Math.round(l.gewicht * 100)} %</td></tr>)}
+      </tbody>
+    </table>
+    <p>Die Gewichte habe ich nicht festgelegt. Das Modell lernt sie: Ein Ranking zählt viel, wenn es gut zu den anderen passt, und wenig, wenn es oft abweicht. THE, QS und U.S. News stammen aus der Wikipedia, weil die Anbieter automatische Abrufe sperren. Dort fehlen einige Hochschulen, und einzelne Ränge können älter sein.</p>
+
+    <h3>Wie das Modell rechnet</h3>
+    <ol>
+      <li>Jede Hochschule hat eine unbekannte Stärke. Jedes Ranking sieht sie nur ungenau, wie ein Messgerät mit eigenem Fehler.</li>
+      <li>Ränge werden auf eine gemeinsame Skala umgerechnet. So ist der Abstand zwischen Platz 1 und 50 größer als der zwischen Platz 801 und 850. Ein Band wie 201–250 zählt als Bereich, nicht als eine Zahl.</li>
+      <li>Ein EM-Algorithmus schätzt abwechselnd die Stärken der Hochschulen und die Fehler der Rankings, bis sich nichts mehr ändert. Gelernt wird an 1.237 Hochschulen, die in mindestens drei Rankings stehen.</li>
+      <li>Das Ergebnis ist eine Verteilung. Daraus kommen der Rang und der Bereich, in dem er mit 80 % Wahrscheinlichkeit liegt. Steht eine Hochschule in wenigen Rankings, ist der Bereich breit.</li>
+    </ol>
+    <p>In der Statistik heißt das latentes Faktormodell. Es ist mit den Modellen verwandt, die Testaufgaben und Prüflinge gemeinsam bewerten (Item-Response-Theorie).</p>
+
+    <h3>Der Rang in deinem Fach</h3>
+    <p>Aus Studiengang, Freitext oder Fokus leitet die Seite einen oder mehrere von 14 Bereichen ab. Für 12 davon gibt es Ranglisten je Fach aus Shanghai, und der Fachrang ist der mittlere Platz in diesen Listen. Fehlt eine Hochschule in einer Liste, ergänzt das Modell den Platz aus den Fächergruppen von RUR und Leiden und aus dem Konsensrang. Steht sie in keiner, heißt der Rang „geschätzt“. Für Sprachen und Geisteswissenschaften gibt es nur die breiteren Fächergruppen von RUR und Leiden, für Kunst und Design kein offenes Ranking.</p>
+
+    <h3>Karriere</h3>
+    <p>Hier zählt der Beschäftigungsrang von CWUR. Er misst, wie viele Absolventinnen und Absolventen Spitzenpositionen in großen Unternehmen hatten, im Verhältnis zur Größe der Hochschule. Das sagt wenig über den Berufseinstieg nach einem einzelnen Austauschsemester.</p>
+
+    <h3>Wie gut das funktioniert</h3>
+    <p>Zum Prüfen habe ich 5.375 bekannte Ränge versteckt und aus den übrigen Rankings vorhergesagt. Der Wert zeigt, wie gut die vorhergesagte Reihenfolge zur echten passt: 1 ist perfekt, 0 ist Zufall. Manche Verfahren können nicht jede Hochschule vorhersagen, deshalb steht das Modell jeweils auf denselben Hochschulen daneben.</p>
+    <table class="werte">
+      <thead><tr><th scope="col">Verfahren</th><th scope="col">Allein</th><th scope="col">Modell</th></tr></thead>
+      <tbody>{vergleich.map(([name, allein, modell]) => <tr><th scope="row">{name}</th><td>{allein}</td><td>{modell}</td></tr>)}</tbody>
+    </table>
+    <p>Der Vorsprung vor dem einfachen Median ist klein, trat aber in allen fünf Durchläufen auf. Die 80-%-Bereiche enthielten den echten Rang in 81 % der Fälle.</p>
+
+    <h3>Was der Rang nicht sagt</h3>
+    <ul>
+      <li>Übereinstimmung ist nicht Wahrheit. Die meisten Rankings messen Forschung, und diesen Schwerpunkt übernimmt der Konsens. QS fragt stärker nach dem Ruf bei Arbeitgebern und zählt deshalb wenig.</li>
+      <li>Wie gut die Lehre ist oder wie Austauschstudierende betreut werden, misst keines dieser Rankings zuverlässig.</li>
+      <li>24 der 91 Hochschulen stehen in keinem Ranking, viele davon sind Fachhochschulen. Das heißt nicht, dass sie schlecht sind.</li>
+      <li>SCImago und NTU fehlen, weil sie Abrufe oder Kopien nicht erlauben. URAP, Webometrics und U-Multirank sind nicht ausgewertet.</li>
+    </ul>
+    <p>Programm und Auswertung stehen <a href="https://github.com/jessebakenhus/auslandssemestersuche.de/tree/main/rankings">auf GitHub</a>.</p>
+    <p><a href="/">Zurück zur Suche</a></p>
+  </article>
+</Layout>

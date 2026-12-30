@@ -56,6 +56,7 @@ const regionen = ["Europa", "Nordamerika", "Ozeanien", "Asien"].map((r) => [r, r
     <h3>Was deine Antworten bewirken</h3>
     <dl id="wirkung" class="erklaert"></dl>
     <h3>Wie die Werte entstehen</h3>
+    <p>Woher der Konsensrang kommt und wie gut er ist, steht auf der Seite <a href="/methodik/">Methodik</a>.</p>
     <dl class="erklaert">
       {Object.entries(MASSSTAB).map(([k, text]) => <div><dt>{KRITERIEN[k]}</dt><dd>{text}</dd></div>)}
     </dl>
@@ -81,6 +82,6 @@ const regionen = ["Europa", "Nordamerika", "Ozeanien", "Asien"].map((r) => [r, r
     </p>
   </div>
   <ol id="zeilen" class="register"></ol>
-  <p class="neben">Gebühren aus College-Contact-Profilen (2027, Bachelor). Ränge selbst berechnet aus THE, QS, ARWU, US News, CWUR, RUR und Leiden. Lebenshaltung, Flug, Wechselkurse und die Standortnote sind Schätzungen. Ortskoordinaten von GeoNames (CC BY 4.0), Ländergrenzen von Natural Earth; Punkte stehen auf der Stadt, nicht auf dem Campus. Förderbeträge sind Richtwerte; ob sich BAföG und Stipendien voll addieren, ist nicht geprüft. Bitte prüfe alles an der Quelle.</p>
+  <p class="neben">Gebühren aus College-Contact-Profilen (2027, Bachelor). Ränge selbst berechnet aus THE, QS, ARWU, US News, CWUR, RUR und Leiden (<a href="/methodik/">Methodik</a>). Lebenshaltung, Flug, Wechselkurse und die Standortnote sind Schätzungen. Ortskoordinaten von GeoNames (CC BY 4.0), Ländergrenzen von Natural Earth; Punkte stehen auf der Stadt, nicht auf dem Campus. Förderbeträge sind Richtwerte; ob sich BAföG und Stipendien voll addieren, ist nicht geprüft. Bitte prüfe alles an der Quelle.</p>
   <button type="button" id="neu">Alle Angaben löschen</button>
 </section>
