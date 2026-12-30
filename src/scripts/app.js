@@ -1,6 +1,6 @@
 import hochschulen from "../../matching/hochschulen.json";
 import { ABGLEICH_URL } from "../lib/abgleich.js";
-import { BEREICHE, bereicheVon, mitFachranking } from "../lib/fokus.js";
+import { BEREICHE, bereicheVon, erkenneZiele, mitFachranking } from "../lib/fokus.js";
 import { leseModule, modulFit } from "../lib/modulhandbuch.js";
 import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen, mitRaengen } from "../lib/ranking.js";
 
@@ -96,11 +96,23 @@ function zeigeReise() {
   $("#reise").hidden = !daten.length;
 }
 const namen = (bereiche) => bereiche.map((b) => BEREICHE[b]).join(", ");
-// Die Auswahl zeigt, was aus dem Studiengang erkannt wurde.
+// Die Auswahl zeigt, was aus Studiengang und Freitext erkannt wurde.
 function zeigeFokus() {
   const erkannt = bereicheVon({ ...state.profil, fokus: "" });
   $("[name=fokus] option", form).textContent = erkannt.length ? `Erkannt: ${namen(erkannt)}` : "Automatisch, noch kein Fach erkannt";
 }
+$("#verstehen").addEventListener("click", () => mitStatus($("#verstehen"), $("#verstanden"), "Dein Text wird gelesen …", async () => {
+  const text = state.profil.wunsch.trim();
+  if (!text) throw new Error("Schreib zuerst in das Feld, was dir wichtig ist.");
+  // Modell und Stichwörter zusammen übersehen am wenigsten (matching/README.md); ohne den Dienst bleiben die Stichwörter.
+  const antwort = ABGLEICH_URL && await api(`${ABGLEICH_URL}fokus`, { text }).catch(() => null);
+  const erkannt = [...erkenneZiele(text), ...(antwort?.ziele ?? [])];
+  const ziele = Object.keys(KRITERIEN).filter((k) => erkannt.includes(k));
+  if (!ziele.length) return "Darin war kein Ziel zu erkennen. Setz die Häkchen selbst.";
+  profilUebernehmen({ ziele });
+  formularFuellen();
+  return `Wichtig gesetzt: ${ziele.map((k) => KURZ[k]).join(", ")}. Stimmt das nicht, ändere die Häkchen.`;
+}));
 form.addEventListener("input", () => {
   const daten = new FormData(form);
   const neu = Object.fromEntries(daten);

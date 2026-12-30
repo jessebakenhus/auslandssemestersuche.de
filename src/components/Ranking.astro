@@ -1,5 +1,6 @@
 ---
 import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
+import { ABGLEICH_URL } from "../lib/abgleich.js";
 import { BEREICHE } from "../lib/fokus.js";
 import Auswahl from "./Auswahl.astro";
 import Recherche from "./Recherche.astro";
@@ -29,6 +30,12 @@ const regionen = ["Europa", "Nordamerika", "Ozeanien", "Asien"].map((r) => [r, r
         </label>
         <label>Stipendien (Euro) <input name="stipendium" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="wahl"><input type="checkbox" name="promos"> PROMOS</label>
+        <div class="breit freitext">
+          <label>Was ist dir wichtig? <textarea name="wunsch" rows="2" maxlength="1000" placeholder="Zum Beispiel: Ich will später in die Beratung und möglichst wenig zahlen."></textarea></label>
+          <button type="button" id="verstehen">Ziele daraus setzen</button>
+          <p class="status" role="status" id="verstanden"></p>
+          {ABGLEICH_URL && <small>Beim Klick liest ein Sprachmodell den Text auf einem Server in Frankfurt. Gespeichert wird er dort nicht.</small>}
+        </div>
         <Auswahl name="ziele" frage="Wichtig" optionen={ziele} />
         <Auswahl name="regionen" frage="Regionen" optionen={regionen} />
       </div>
