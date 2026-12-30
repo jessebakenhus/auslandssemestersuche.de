@@ -20,7 +20,7 @@ function link(url, text) {
 }
 
 const leer = () => ({
-  profil: { hochschule: "", studiengang: "", abschluss: "Bachelor", semester: "Sommersemester", jahr: new Date().getFullYear() + 1, budget: "", bafoeg: "unsicher", promos: false, stipendium: "", zertifikat: "keins", sprachen: [], regionen: [], weg: "beides", ziele: [], wunsch: "" },
+  profil: { hochschule: "", studiengang: "", fokus: "", abschluss: "Bachelor", semester: "Sommersemester", jahr: new Date().getFullYear() + 1, budget: "", bafoeg: "unsicher", promos: false, stipendium: "", zertifikat: "keins", sprachen: [], regionen: [], weg: "beides", ziele: [], wunsch: "" },
   gewichte: startGewichte(),
   module: [],
   recherche: [],
@@ -83,6 +83,7 @@ function profilUebernehmen(neu) {
   }
   speichern();
   zeigeReise();
+  zeigeFokus();
   zeigeBestand();
   zeigeZeilen();
 }
@@ -95,6 +96,11 @@ function zeigeReise() {
   $("#reise").hidden = !daten.length;
 }
 const namen = (bereiche) => bereiche.map((b) => BEREICHE[b]).join(", ");
+// Die Auswahl zeigt, was aus dem Studiengang erkannt wurde.
+function zeigeFokus() {
+  const erkannt = bereicheVon({ ...state.profil, fokus: "" });
+  $("[name=fokus] option", form).textContent = erkannt.length ? `Erkannt: ${namen(erkannt)}` : "Automatisch, noch kein Fach erkannt";
+}
 form.addEventListener("input", () => {
   const daten = new FormData(form);
   const neu = Object.fromEntries(daten);
@@ -539,6 +545,7 @@ $("#v-suchen").addEventListener("click", () => {
 /* Start */
 formularFuellen();
 zeigeReise();
+zeigeFokus();
 zeigeModule();
 try {
   const lade = async (url) => {

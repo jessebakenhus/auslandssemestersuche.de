@@ -1,5 +1,6 @@
 ---
 import { KRITERIEN, MASSSTAB } from "../lib/ranking.js";
+import { BEREICHE } from "../lib/fokus.js";
 import Auswahl from "./Auswahl.astro";
 import Recherche from "./Recherche.astro";
 
@@ -15,6 +16,10 @@ const regionen = ["Europa", "Nordamerika", "Ozeanien", "Asien"].map((r) => [r, r
     <form id="profil">
       <div class="felder">
         <label class="doppelt">Heimathochschule <input name="hochschule" autocomplete="organization"></label>
+        <label class="doppelt">Studiengang <input name="studiengang"></label>
+        <label class="doppelt">Fokus
+          <select name="fokus"><option value="">Automatisch</option>{Object.entries(BEREICHE).map(([k, name]) => <option value={k}>{name}</option>)}</select>
+        </label>
         <label class="doppelt">Weg
           <select name="weg"><option value="beides">Partnerhochschule oder Free Mover</option><option value="Partner">Nur Partnerhochschule</option><option value="Free Mover">Nur Free Mover</option></select>
         </label>
