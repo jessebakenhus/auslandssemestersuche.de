@@ -62,15 +62,7 @@ Mit der App zusammen: `uv run python lambda_app.py` und in einem zweiten Termina
 
 ## Auf AWS Lambda
 
-Noch nicht ausprobiert. Voraussetzung sind Docker, die AWS CLI und die Dateien aus den ersten drei Schritten oben.
-
-1. Image bauen: `docker build --platform linux/arm64 --provenance=false -t kursabgleich matching`, dann in ein ECR-Repository in `eu-central-1` laden.
-2. Lambda aus dem Image anlegen: arm64, 6 GB Speicher als Startwert, 60 s Zeitlimit.
-3. **Reservierte Parallelität auf 2 setzen.** Das begrenzt die Kosten, wenn jemand den Dienst massenhaft aufruft. Dazu eine Budget-Warnung einrichten.
-4. Function URL ohne Anmeldung anlegen, CORS: Ursprung `https://auslandssemestersuche.de`, Methode `POST`, Header `content-type`.
-5. Adresse auf GitHub als Actions-Variable `ABGLEICH_URL` eintragen und die Seite neu veröffentlichen. Ohne die Variable bleibt die Funktion aus.
-
-Der Abschnitt „Kursvorschläge“ in der Datenschutzerklärung erscheint dann automatisch. Vorher prüfen.
+Test- und Produktivumgebung, Einrichtung und Kosten: [aws/README.md](../aws/README.md). `./einrichten.sh bauen` baut und prüft das Image auch ohne AWS, braucht aber Docker.
 
 ## Weitere Hochschule
 
