@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { balken, kosten, mitAnpassungen, ranking, startGewichte, unterschied, werte, zusammenfuehren } from "./src/lib/ranking.js";
+import { balken, kosten, mitAnpassungen, mitRaengen, ranking, startGewichte, unterschied, werte, zusammenfuehren } from "./src/lib/ranking.js";
 import { bereicheVon, erkenneZiele } from "./src/lib/fokus.js";
 import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
@@ -43,6 +43,25 @@ test("Fokus: Auswahl vor Freitext vor Studiengang", () => {
   assert.deepEqual(bereicheVon({ fokus: "recht", studiengang: "Informatik", wunsch: "Medizin" }), ["recht"]);
   for (const profil of [{}, { fokus: "gibt es nicht" }, { studiengang: "Künstliche Intelligenz" }]) assert.ok(!bereicheVon(profil).includes("kunst"));
   assert.deepEqual(erkenneZiele("Es soll günstig sein und der Karriere helfen.").sort(), ["karriere", "kosten"]);
+});
+
+test("Fach und Karriereziel ändern das Ranking", async () => {
+  const raenge = JSON.parse(await readFile(new URL("./public/raenge.json", import.meta.url), "utf8"));
+  assert.ok(Object.keys(raenge.unis).every((name) => uni(name)), "jeder Rang gehört zu einer Hochschule");
+  const alle = mitRaengen(unis, raenge);
+  const reihe = (profil) => ranking(alle, profil, { staerke: 5 }).slice(0, 5).map((z) => z.uni.name);
+  assert.notDeepEqual(reihe({ fokus: "tourismus" }), reihe({ fokus: "informatik" }));
+  // Ohne Fach gilt wie bisher alles gleich viel; Karriere zählt nur auf Wunsch.
+  assert.deepEqual(startGewichte(), { kosten: 2, renommee: 2, staerke: 0, karriere: 0, sprache: 2, standort: 2, fach: 2 });
+  assert.deepEqual(startGewichte([], ["informatik"]), { kosten: 2, renommee: 1, staerke: 3, karriere: 0, sprache: 2, standort: 2, fach: 2 });
+  assert.equal(startGewichte(["karriere"], ["kunst"]).karriere, 4);
+  assert.equal(startGewichte([], ["kunst"]).staerke, 0, "für Kunst gibt es kein Fachranking");
+  // In keiner Liste ist 0, unbekannt ist neutral.
+  const profil = { studiengang: "Informatik" };
+  const w = (angaben) => { const { renommee, staerke, karriere } = werte(angaben, profil); return [renommee, staerke, karriere]; };
+  assert.deepEqual(w({ rang: null, karriere: null, faecher: null }), [0, 0, 0]);
+  assert.deepEqual(w({}), [null, null, null]);
+  assert.deepEqual(w({ rang: [1, 1, 2, 7], karriere: 1, faecher: { informatik: [1, 1, 1, 3] } }), [1, 1, 1]);
 });
 
 test("Rechenweg: Punkte ergeben die Passung, der Maßstab auf der Seite stimmt", () => {

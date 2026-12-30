@@ -1,7 +1,11 @@
 // Kosten, Förderung und Ranking. Ohne DOM, damit es sich testen lässt.
+import { bereicheVon, mitFachranking } from "./fokus.js";
+
 export const KRITERIEN = {
   kosten: "Niedrige Kosten",
-  renommee: "Renommee (THE-Rang)",
+  renommee: "Renommee (Konsensrang)",
+  staerke: "Stark in deinem Fach",
+  karriere: "Karriere der Absolventen",
   sprache: "Wenig Sprachnachweis",
   standort: "Standort (Schätzung)",
   fach: "Passende Kurse",
@@ -10,7 +14,9 @@ export const KRITERIEN = {
 // So wird aus einer Angabe ein Wert von 0 bis 100; steht auf der Seite und muss zu werte() passen.
 export const MASSSTAB = {
   kosten: "0 € Eigenanteil sind 100, ab 20.000 € sind es 0, dazwischen gleichmäßig.",
-  renommee: "Rang 1 ist 100, Rang 100 noch 37, ab Rang 1.500 oder ohne Rang 0. Gilt der Rang nur für den Hauptcampus oder die Mutteruniversität, gehen 15 ab.",
+  renommee: "Rang 1 ist 100, Rang 100 noch 37, ab Rang 1.500 oder ohne Rang 0. Der Rang ist ein Konsens aus THE, QS, ARWU, US News, CWUR, RUR und Leiden. Gilt er nur für den Hauptcampus oder die Mutteruniversität, gehen 15 ab.",
+  staerke: "Gleicher Maßstab, aber mit dem mittleren Platz in den Ranglisten für dein Fach. Bei mehreren Bereichen zählt der Durchschnitt.",
+  karriere: "Gleicher Maßstab mit dem Karriererang von CWUR. Er zählt, wie viele Absolventen Spitzenpositionen in großen Unternehmen hatten, gemessen an der Größe der Hochschule.",
   sprache: "Aufwand 1 (kein Nachweis) ist 100, Aufwand 4,5 (hoher Testwert) ist 0.",
   standort: "Note 1 ist 100, Note 6 ist 0. Die Noten sind geschätzt.",
   fach: "Anteil passender Kurse in Prozent, aus der Recherche.",
@@ -59,15 +65,27 @@ export function balken(k, budget, skala) {
   };
 }
 
-// Wert von 0 (schlecht) bis 1 (gut), null = unbekannt.
+// Wert von 0 (schlecht) bis 1 (gut) für einen Rang; ohne Rang (null) 0.
+function rangwert(rang, uni) {
+  if (!rang) return 0;
+  const abzug = /Hauptcampus|Extension|Stiftung/.test(uni.theHinweis ?? "") ? 0.15 : 0;
+  return clamp(1 - Math.log(rang) / Math.log(1500) - abzug);
+}
+// undefined = unbekannt (recherchierte Hochschulen), null = in keiner Liste. Recherchierte haben höchstens einen THE-Rang.
 function renommee(uni) {
+  if (uni.rang !== undefined) return rangwert(uni.rang?.[0], uni);
   if (!uni.the) return null;
   const rang = String(uni.the).match(/\d+/g)?.map(Number);
-  if (!rang) return 0; // "–" = nicht gerankt
-  const mitte = rang.reduce((a, b) => a + b) / rang.length;
-  const abzug = /Hauptcampus|Extension|Stiftung/.test(uni.theHinweis ?? "") ? 0.15 : 0;
-  return clamp(1 - Math.log(mitte) / Math.log(1500) - abzug);
+  return rangwert(rang && rang.reduce((a, b) => a + b) / rang.length, uni);
 }
+function staerke(uni, profil) {
+  const bereiche = mitFachranking(bereicheVon(profil));
+  if (!bereiche.length || uni.faecher === undefined) return null;
+  return bereiche.reduce((s, b) => s + rangwert(uni.faecher?.[b][0], uni), 0) / bereiche.length;
+}
+
+// Ränge aus public/raenge.json (rankings/konsens.py) an die Hochschulen hängen; wer dort fehlt, steht in keiner Liste.
+export const mitRaengen = (unis, raenge) => unis.map((u) => ({ ...u, rang: null, karriere: null, faecher: null, ...raenge.unis[u.name] }));
 
 export const sprachnote = (uni) => uni.sprachnote ?? STUFEN[uni.stufe];
 
@@ -77,6 +95,8 @@ export function werte(uni, profil) {
   return {
     kosten: k ? clamp(1 - k.netto / 20000) : null,
     renommee: renommee(uni),
+    staerke: staerke(uni, profil),
+    karriere: uni.karriere === undefined ? null : rangwert(uni.karriere, uni),
     sprache: note ? clamp((4.5 - note) / 3.5) : null,
     standort: uni.standort ? clamp((6 - uni.standort) / 5) : null,
     fach: zahl(uni.fach) === null ? null : clamp(uni.fach / 100),
@@ -110,8 +130,12 @@ export function unterschied(vorn, hinten) {
   return { abstand: vorn.passung - hinten.passung, ...groesster };
 }
 
-export const startGewichte = (ziele = []) =>
-  Object.fromEntries(Object.keys(KRITERIEN).map((k) => [k, ziele.length ? (ziele.includes(k) ? 4 : 1) : 2]));
+// Ziele zählen 4, der Rest 1 (ohne Ziele alles 2). Mit bekanntem Fach zählt das Fachranking mehr als der allgemeine Ruf.
+export function startGewichte(ziele = [], bereiche = []) {
+  const rest = ziele.length ? 1 : 2;
+  const gewichte = { kosten: rest, renommee: bereiche.length ? 1 : rest, staerke: mitFachranking(bereiche).length ? rest + 1 : 0, karriere: 0, sprache: rest, standort: rest, fach: rest };
+  return { ...gewichte, ...Object.fromEntries(ziele.map((k) => [k, 4])) };
+}
 
 export const istHsd = (hochschule = "") => /hochschule d(ü|ue)sseldorf|\bhsd\b/i.test(hochschule);
 const schluessel = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

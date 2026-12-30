@@ -1,7 +1,8 @@
 import hochschulen from "../../matching/hochschulen.json";
 import { ABGLEICH_URL } from "../lib/abgleich.js";
+import { BEREICHE, bereicheVon, mitFachranking } from "../lib/fokus.js";
 import { leseModule, modulFit } from "../lib/modulhandbuch.js";
-import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen } from "../lib/ranking.js";
+import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen, mitRaengen } from "../lib/ranking.js";
 
 const SPEICHER = "auslandssemestersuche";
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -30,6 +31,9 @@ const leer = () => ({
 let state = leer();
 // localStorage kann fehlen (privates Fenster); dann gilt der Stand nur für diesen Besuch.
 try { state = { ...state, ...JSON.parse(localStorage.getItem(SPEICHER)) }; } catch {}
+// Ältere Stände kennen neue Felder und Kriterien noch nicht.
+state.profil = { ...leer().profil, ...state.profil };
+state.gewichte = { ...startGewichte(state.profil.ziele, bereicheVon(state.profil)), ...state.gewichte };
 const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(state)); } catch {} };
 
 let basis = [];
@@ -69,11 +73,12 @@ function formularFuellen() {
   }
 }
 function profilUebernehmen(neu) {
-  const zieleVorher = String(state.profil.ziele);
+  const stand = () => JSON.stringify([state.profil.ziele, bereicheVon(state.profil)]);
+  const vorher = stand();
   state.profil = { ...state.profil, ...neu };
-  // Neue Ziele setzen die Regler neu; danach gelten wieder die eigenen Einstellungen.
-  if (String(state.profil.ziele) !== zieleVorher) {
-    state.gewichte = startGewichte(state.profil.ziele);
+  // Neue Ziele oder ein neues Fach setzen die Regler neu; danach gelten wieder die eigenen Einstellungen.
+  if (stand() !== vorher) {
+    state.gewichte = startGewichte(state.profil.ziele, bereicheVon(state.profil));
     baueRegler();
   }
   speichern();
@@ -89,6 +94,7 @@ function zeigeReise() {
   $("#reise").replaceChildren(...daten.map(([name, wert]) => el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: wert }))));
   $("#reise").hidden = !daten.length;
 }
+const namen = (bereiche) => bereiche.map((b) => BEREICHE[b]).join(", ");
 form.addEventListener("input", () => {
   const daten = new FormData(form);
   const neu = Object.fromEntries(daten);
@@ -208,7 +214,7 @@ function sanft(neuZeichnen) {
   document.startViewTransition(neuZeichnen);
 }
 
-const KURZ = { kosten: "Kosten", renommee: "Renommee", sprache: "Sprache", standort: "Standort", fach: "Kurse" };
+const KURZ = { kosten: "Kosten", renommee: "Renommee", staerke: "Fachstärke", karriere: "Karriere", sprache: "Sprache", standort: "Standort", fach: "Kurse" };
 
 // Jeder Betrag sieht gleich aus: Eigenanteil, Balken mit Budgetmarke, Abstand zum Budget.
 function kostenBlock(k, skala) {
@@ -282,13 +288,17 @@ const ausgeblendet = (uni, p) => (p.regionen.length > 0 && !p.regionen.includes(
 
 function zeigeWirkung(alle) {
   const p = state.profil;
-  const start = startGewichte(p.ziele);
+  const bereiche = bereicheVon(p), mitListe = mitFachranking(bereiche);
+  const start = startGewichte(p.ziele, bereiche);
   const angepasst = Object.keys(KRITERIEN).some((k) => state.gewichte[k] !== start[k]);
   const weg = alle.filter(({ uni }) => ausgeblendet(uni, p)).length;
   const angepasste = alle.filter(({ uni }) => uni.original).map(({ uni }) => uni.name);
   const zeilen = [
-    ["Deine Ziele", (p.ziele.length ? `${p.ziele.map((k) => KRITERIEN[k]).join(", ")}: Gewicht 4, alles andere 1.` : "Keine gewählt, deshalb startet jedes Kriterium mit Gewicht 2.")
+    ["Deine Ziele", (p.ziele.length ? `${p.ziele.map((k) => KRITERIEN[k]).join(", ")}: Gewicht 4, alles andere 1.` : "Keine gewählt, deshalb startet fast jedes Kriterium mit Gewicht 2. Karriere zählt nur, wenn du sie auswählst.")
       + (angepasst ? " Danach hast du die Regler verändert; es gelten die Regler." : "")],
+    ["Dein Fach", !bereiche.length ? "Noch keins erkannt. Mit Studiengang oder Fokus zählt auch, wie stark eine Hochschule in deinem Fach ist."
+      : mitListe.length ? `${namen(mitListe)}: Die Fachstärke zählt mit, der allgemeine Ruf dafür weniger.`
+      : `Für ${namen(bereiche)} gibt es kein offenes Fachranking. Der allgemeine Ruf zählt deshalb weniger.`],
     ["Heimathochschule", istHsd(p.hochschule) ? "Die Partnerhochschulen des Fachbereichs Medien der HSD sind dabei."
       : "Die hinterlegten Partnerhochschulen gehören zur HSD und fehlen deshalb bei dir."],
     ["Auslands-BAföG", p.bafoeg === "ja" ? "Senkt deinen Anteil: Gebühren bis 5.600 € plus Reisepauschale (250 € in Europa, sonst 500 €)." : "Nicht eingerechnet, weil du nicht „Ja“ gewählt hast."],
@@ -305,6 +315,15 @@ function zeigeWirkung(alle) {
 // Die Angabe, aus der der Wert eines Kriteriums entsteht.
 function angabe(k, uni, kosten) {
   if (k === "kosten") return kosten ? `${euro(kosten.netto)} Eigenanteil` : "Kosten unbekannt";
+  const spanne = ([platz, von, bis]) => `${platz} (wahrscheinlich ${von} bis ${bis})`;
+  if (k === "renommee" && uni.rang) return `Konsensrang ${spanne(uni.rang)}, aus ${uni.rang[3]} ${uni.rang[3] === 1 ? "Ranking" : "Rankings"}${uni.theHinweis ? `, ${uni.theHinweis}` : ""}`;
+  if (k === "renommee" && uni.rang === null) return uni.theHinweis || "in keinem der 7 Rankings";
+  if (k === "staerke") {
+    const bereiche = mitFachranking(bereicheVon(state.profil));
+    if (!bereiche.length) return "Studiengang oder Fokus fehlt";
+    return bereiche.map((b) => `${BEREICHE[b]}: ${uni.faecher?.[b] ? `Platz ${spanne(uni.faecher[b])}${uni.faecher[b][3] ? "" : ", geschätzt"}` : "kein Rang"}`).join("; ");
+  }
+  if (k === "karriere") return uni.karriere ? `CWUR-Karriererang ${uni.karriere}` : "kein CWUR-Karriererang";
   if (k === "renommee") return /\d/.test(uni.the ?? "") ? `THE-Rang ${uni.the}${uni.theHinweis ? `, ${uni.theHinweis}` : ""}` : uni.theHinweis || (uni.the ? "nicht gerankt" : "THE-Rang unbekannt");
   if (k === "sprache") return `${uni.nachweis || "Nachweis unbekannt"}${sprachnote(uni) ? `, Aufwand ${komma(sprachnote(uni))}` : ""}`;
   if (k === "standort") return uni.standort ? `Note ${komma(uni.standort)}, geschätzt` : "keine Note";
@@ -329,7 +348,7 @@ function rechenweg(sichtbar, i, platzGesamt) {
     el("table", {},
       el("caption", { textContent: `So kommt Platz ${i + 1} zustande` }),
       el("thead", {}, el("tr", {}, spalte("Kriterium"), spalte("Wert"), spalte("Gewicht"), spalte("Punkte"))),
-      el("tbody", {}, ...beitraege.map(({ k, wert, anteil, punkte }) => el("tr", {},
+      el("tbody", {}, ...beitraege.filter(({ anteil }) => anteil).map(({ k, wert, anteil, punkte }) => el("tr", {},
         el("th", { scope: "row" }, KRITERIEN[k], el("small", { textContent: angabe(k, uni, kosten) + (wert === null ? ", zählt neutral" : "") })),
         zelle(String(Math.round((wert ?? 0.5) * 100))), zelle(`${Math.round(anteil * 100)} %`), zelle(komma(punkte))))),
       el("tfoot", {}, el("tr", {}, el("th", { scope: "row", colSpan: 3, textContent: "Passung, gerundet" }), zelle(String(passung))))),
@@ -528,7 +547,9 @@ try {
     return antwort.json();
   };
   // Auf GitHub Pages gibt es keine API.
-  [basis, { ki }] = await Promise.all([lade("unis.json"), import.meta.env.PUBLIC_OHNE_KI ? { ki: false } : lade("api/status")]);
+  let raenge;
+  [basis, raenge, { ki }] = await Promise.all([lade("unis.json"), lade("raenge.json"), import.meta.env.PUBLIC_OHNE_KI ? { ki: false } : lade("api/status")]);
+  basis = mitRaengen(basis, raenge);
 } catch {
   $("main").prepend(el("p", { className: "fehler", role: "alert", textContent: "Die Daten konnten nicht geladen werden. Läuft der Server?" }));
 }
