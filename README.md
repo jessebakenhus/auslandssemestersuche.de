@@ -1,6 +1,12 @@
 # auslandssemestersuche.de
 
-Lokale Web-App, die beim Finden eines Auslandssemesters hilft: Fragen, Recherche, einstellbares Ranking und je Hochschule ein Modul-Fit (eigene Module oder Modulhandbuch gegen Kurse vor Ort) fürs Learning Agreement.
+Web-App, die beim Finden eines Auslandssemesters hilft: Studiengang, Ziele und Budget eingeben, dazu ein Ranking, das sich sofort anpasst und jeden Platz vorrechnet. Je Hochschule gibt es einen Modul-Fit (eigene Module oder Modulhandbuch gegen Kurse vor Ort) fürs Learning Agreement.
+
+Technisch interessant:
+
+- **[Konsensrang](rankings/README.md):** ein statistisches Modell (latente Stärke, EM-Algorithmus) verbindet sieben Hochschulrankings und 27 Fachlisten und gibt zu jedem Rang einen 80-%-Bereich an. In der Kreuzvalidierung sagt es versteckte Ränge besser vorher als Median, Mittel und Reciprocal Rank Fusion.
+- **[Kursabgleich](matching/README.md):** mehrsprachige Embeddings und ein kleiner Reranker finden zu deutschen Modulen passende englische Kurse und lesen Ziele aus Freitext, ohne großes Sprachmodell.
+- **[Auslieferung](aws/README.md):** Test und Produktion auf AWS Lambda als CloudFormation, Anmeldung von GitHub ohne gespeicherte Schlüssel.
 
 ## Starten
 
@@ -40,13 +46,18 @@ Ohne Schlüssel funktionieren Fragen, Modulhandbuch, Ranking und Tabelle. Mit Sc
 | `src/pages/`, `src/layouts/`, `src/components/` | die Seite als Astro-Bausteine; Angaben, Ranking und Globus in einer Ansicht |
 | `src/scripts/app.js` | Verhalten im Browser |
 | `src/lib/ranking.js` | Kosten und Ranking |
+| `src/lib/fokus.js` | erkennt Fachbereiche und Ziele aus Studiengang und Freitext |
 | `src/styles/global.css` | Gestaltung |
 | `public/unis.json` | Ausgangsdaten |
-| `matching/` | Kursvorschläge mit offenen Modellen (Python), siehe [matching/README.md](matching/README.md) |
+| `public/raenge.json` | Konsens- und Fachränge, erzeugt von `rankings/` |
+| `rankings/` | Konsensrang aus sieben Rankings (Python), siehe [rankings/README.md](rankings/README.md) |
+| `matching/` | Kursvorschläge und Ziele aus Freitext mit offenen Modellen (Python), siehe [matching/README.md](matching/README.md) |
+| `aws/` | Test- und Produktivumgebung, siehe [aws/README.md](aws/README.md) |
+| `.github/workflows/` | Prüfungen, Testumgebung, Veröffentlichung |
 
 ## Vor einer Veröffentlichung
 
-- `public/unis.json` enthält Gebühren aus College-Contact-Profilen und THE-Ränge. Nutzungsrechte klären, auch bevor das Repository öffentlich wird.
+- `public/unis.json` enthält Gebühren aus College-Contact-Profilen und THE-Ränge. Das Repository ist öffentlich, die Nutzungsrechte sind noch zu klären.
 - Der Server mit KI ist nur für den eigenen Rechner gebaut: Anmeldung und Mengenbegrenzung fehlen.
 - Fördersätze entsprechen dem HSD-Stand (Erasmus+ 2026/27, PROMOS 2027).
 
