@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { balken, kosten, mitAnpassungen, ranking, startGewichte, unterschied, werte, zusammenfuehren } from "./src/lib/ranking.js";
+import { bereicheVon, erkenneZiele } from "./src/lib/fokus.js";
 import { antworte } from "./src/lib/api.js";
 import { heimatOrt } from "./src/lib/karte.js";
 import { leseModule, modulFit } from "./src/lib/modulhandbuch.js";
@@ -33,6 +34,15 @@ test("Gewichte ändern die Reihenfolge, nur HSD sieht HSD-Partner", () => {
   const gemischt = zusammenfuehren(unis, [neu], {});
   assert.equal(gemischt.length, 82);
   assert.equal(gemischt.find((u) => u.name === "University of Melbourne").fach, 90);
+});
+
+test("Fokus: Auswahl vor Freitext vor Studiengang", () => {
+  assert.deepEqual(bereicheVon({ studiengang: "Wirtschaftsinformatik" }).sort(), ["informatik", "wirtschaft"]);
+  assert.deepEqual(bereicheVon({ studiengang: "Informatik", wunsch: "Ich möchte eher in die Medizin." }), ["medizin"]);
+  assert.deepEqual(bereicheVon({ studiengang: "Informatik", wunsch: "Hauptsache günstig." }), ["informatik"]);
+  assert.deepEqual(bereicheVon({ fokus: "recht", studiengang: "Informatik", wunsch: "Medizin" }), ["recht"]);
+  for (const profil of [{}, { fokus: "gibt es nicht" }, { studiengang: "Künstliche Intelligenz" }]) assert.ok(!bereicheVon(profil).includes("kunst"));
+  assert.deepEqual(erkenneZiele("Es soll günstig sein und der Karriere helfen.").sort(), ["karriere", "kosten"]);
 });
 
 test("Rechenweg: Punkte ergeben die Passung, der Maßstab auf der Seite stimmt", () => {
