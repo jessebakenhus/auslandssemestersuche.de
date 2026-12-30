@@ -1,6 +1,6 @@
 """Vergleicht drei Verfahren auf gold.json und misst die Zeit je Modul.
 
-Die Treffer rechnet die GPU, falls vorhanden; die Zeit wird an fünf Fällen auf der CPU gemessen, wie auf Lambda.
+Mit PYTHON_CPU_COUNT=2 rechnet der Reranker wie auf Lambda nur auf zwei Kernen.
 """
 import json
 import statistics
@@ -22,7 +22,7 @@ def main():
 
     from abgleich import Abgleich, kurs_text, modul_text
 
-    abgleich, auf_cpu = Abgleich(), Abgleich(device="cpu")
+    abgleich = Abgleich()
     module = {m["name"]: m for m in json.loads((ORDNER / "daten/module.json").read_text())}
     gold = json.loads((ORDNER / "gold.json").read_text())["faelle"]
     codes = {uni: {k["code"] for k in kurse} for uni, kurse in abgleich.kurse.items()}
@@ -40,19 +40,17 @@ def main():
         return [abgleich.kurse[uni][i] for i in np.argsort(-werte)[:10]]
 
     verfahren = {"Stichwortsuche (TF-IDF)": stichwort, "Embeddings (e5-small)": abgleich.vorauswahl, "Embeddings + Qwen3-Reranker": abgleich.vorschlaege}
-    zeitmessung = {**verfahren, "Embeddings (e5-small)": auf_cpu.vorauswahl, "Embeddings + Qwen3-Reranker": auf_cpu.vorschlaege}
     mit_kurs = [f for f in gold if f["kurse"]]
     print(f"{len(mit_kurs)} Fälle mit passendem Kurs, {len(gold) - len(mit_kurs)} ohne\n")
     print("| Verfahren | Treffer@1 | Treffer@5 | MRR@5 | Zeit je Modul (CPU, Median) |\n|---|---|---|---|---|")
     einzeln = {}
     for name, suche in verfahren.items():
-        ergebnisse = [([k["code"] for k in suche(f["uni"], module[f["modul"]])], f["kurse"]) for f in mit_kurs]
-        zeiten = []
-        for fall in mit_kurs[:6]:
+        ergebnisse, zeiten = [], []
+        for fall in mit_kurs:
             start = time.perf_counter()
-            zeitmessung[name](fall["uni"], module[fall["modul"]])
+            gefunden = [k["code"] for k in suche(fall["uni"], module[fall["modul"]])]
             zeiten.append(time.perf_counter() - start)
-        zeiten = zeiten[1:]  # der erste Aufruf ist langsamer und zählt nicht
+            ergebnisse.append((gefunden, fall["kurse"]))
         einzeln[name] = ergebnisse
         print(f"| {name} | {kennzahlen(ergebnisse, 1)['treffer']:.0%} | {kennzahlen(ergebnisse)['treffer']:.0%} | {kennzahlen(ergebnisse)['mrr']:.2f} | {statistics.median(zeiten):.2f} s |")
     print(f"\nObergrenze für den Reranker, Treffer@10 der Embeddings: {kennzahlen(einzeln['Embeddings (e5-small)'], 10)['treffer']:.0%}")

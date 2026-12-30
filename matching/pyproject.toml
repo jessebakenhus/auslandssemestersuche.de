@@ -3,6 +3,7 @@ name = "matching"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "llama-cpp-python>=0.3.38",
     "scikit-learn>=1.10.0",
     "sentence-transformers>=6.3.0",
 ]
@@ -11,3 +12,12 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
 ]
+
+# Fertige CPU-Pakete, sonst wird llama.cpp minutenlang kompiliert.
+[[tool.uv.index]]
+name = "llama-cpp"
+url = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+llama-cpp-python = { index = "llama-cpp" }

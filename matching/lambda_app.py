@@ -10,7 +10,7 @@ MAX_BYTES = 10_000
 def abgleich():
     from abgleich import Abgleich
 
-    return Abgleich(device="cpu")
+    return Abgleich()
 
 
 def antwort(status, daten):

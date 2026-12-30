@@ -3,7 +3,7 @@
 Findet zu einem Modul (deutsch) passende Kurse einer Gasthochschule (englisch), mit zwei kleinen offenen Modellen und ohne großes Sprachmodell:
 
 1. `multilingual-e5-small` (MIT) wählt aus allen Kursen der Hochschule 10 vor.
-2. `Qwen3-Reranker-0.6B` (Apache 2.0) sortiert sie nach Passung.
+2. `Qwen3-Reranker-0.6B` (Apache 2.0) sortiert sie nach Passung, als 8-Bit-Fassung mit `llama.cpp`. Sie trifft in der Auswertung genauso oft wie das Original und braucht 0,6 statt 2,4 GB.
 
 Kursdaten: UC Davis, San Francisco State University, University of Wisconsin–Madison, zusammen 24.507 Kurse (Stand 30.12.2026).
 
@@ -15,7 +15,7 @@ Kursdaten: UC Davis, San Francisco State University, University of Wisconsin–M
 |---|---|---|---|---|
 | Stichwortsuche (TF-IDF) | 9 % | 25 % | 0,16 | unter 0,01 s |
 | Embeddings | 25 % | 59 % | 0,37 | 0,01 s |
-| Embeddings + Reranker | 47 % | 75 % | 0,58 | 2,8 s |
+| Embeddings + Reranker | 47 % | 75 % | 0,58 | 1,4 s |
 
 **Grenzen:** Die Musterlösung in `gold.json` ist vorläufig, von Claude nur nach Kurstiteln zugeordnet, und muss von Hand geprüft werden. 32 Fälle sind wenig, alle Module stammen von einer Hochschule. Die Stichwortsuche vergleicht deutsche mit englischen Texten ohne Übersetzung. Mehr als 78 % sind mit dieser Vorauswahl nicht drin, weil der richtige Kurs sonst nicht unter den 10 ist.
 
@@ -25,7 +25,7 @@ Im Ordner `matching/`:
 
 ```bash
 uv run python sammeln.py          # Kurse holen, etwa 5 Minuten
-uv run python modelle_laden.py    # Modelle holen, 1,6 GB
+uv run python modelle_laden.py    # Modelle holen, 1,1 GB
 uv run python abgleich.py         # Kurse in Vektoren umrechnen, etwa 1 Minute
 node module.mjs handbuch.pdf      # nur für die Auswertung
 uv run python auswerten.py

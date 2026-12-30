@@ -1,7 +1,7 @@
 """Lädt beide Modelle nach modelle/, damit Lambda sie nicht zur Laufzeit holen muss."""
 from huggingface_hub import snapshot_download
 
-from abgleich import EMBEDDING, MODELLE, RERANKER
+from abgleich import EMBEDDING, MODELLE, RERANKER, RERANKER_DATEI
 
-for name in (EMBEDDING, RERANKER):
-    snapshot_download(name, local_dir=MODELLE / name, allow_patterns=["*.json", "*.txt", "*.jinja", "*.model", "model.safetensors", "1_*/*"], ignore_patterns=["onnx/*", "openvino/*"])
+snapshot_download(EMBEDDING, local_dir=MODELLE / EMBEDDING, allow_patterns=["*.json", "*.model", "model.safetensors"], ignore_patterns=["onnx/*", "openvino/*"])
+snapshot_download(RERANKER, local_dir=MODELLE / RERANKER, allow_patterns=[RERANKER_DATEI])
