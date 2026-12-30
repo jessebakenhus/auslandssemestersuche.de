@@ -1,0 +1,80 @@
+# Prüft jeden Push und Pull Request. Auf main folgt die Testumgebung, sobald AWS eingerichtet ist (aws/README.md).
+name: Prüfen
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  python:
+    runs-on: ubuntu-24.04-arm # wie auf Lambda
+    strategy:
+      matrix:
+        ordner: [matching, rankings]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --frozen pytest
+        working-directory: ${{ matrix.ordner }}
+
+  vorlagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx cfn-lint -r eu-central-1 -t aws/*.yaml
+      - run: shellcheck matching/einrichten.sh
+
+  testumgebung:
+    needs: [app, python, vorlagen]
+    if: github.ref == 'refs/heads/main' && vars.AWS_KONTO
+    runs-on: ubuntu-24.04-arm # baut das ARM-Image ohne Emulation
+    environment: test
+    concurrency: testumgebung
+    permissions:
+      contents: read
+      id-token: write # Anmeldung bei AWS ohne gespeicherten Schlüssel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: npm ci
+      # Kurstexte gehören den Hochschulen und stehen nicht im Repo; der Cache spart das erneute Abrufen.
+      - uses: actions/cache@v6
+        id: daten
+        with:
+          path: |
+            matching/daten
+            matching/modelle
+          key: daten-${{ hashFiles('matching/hochschulen.json', 'matching/sammeln.py', 'matching/modelle_laden.py', 'matching/abgleich.py') }}
+      - name: Kurse und Modelle holen
+        if: steps.daten.outputs.cache-hit != 'true'
+        working-directory: matching
+        run: |
+          uv run --frozen python sammeln.py
+          uv run --frozen python modelle_laden.py
+          uv run --frozen python abgleich.py
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: eu-central-1
+          role-to-assume: arn:aws:iam::${{ vars.AWS_KONTO }}:role/kursabgleich-auslieferung-test
+      - run: matching/einrichten.sh test
