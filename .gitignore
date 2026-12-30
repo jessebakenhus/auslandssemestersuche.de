@@ -3,3 +3,9 @@ dist/
 .astro/
 .env
 dist-pages/
+
+.venv/
+__pycache__/
+.pytest_cache/
+matching/daten/
+matching/modelle/

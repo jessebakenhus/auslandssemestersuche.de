@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!uv.lock
+!modelle/
+!daten/kurse.json
+!daten/vektoren.npz
+!abgleich.py
+!lambda_app.py
+**/.cache

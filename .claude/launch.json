@@ -2,6 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "app", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3210 },
+    { "name": "abgleich", "runtimeExecutable": "uv", "runtimeArgs": ["run", "--directory", "matching", "python", "lambda_app.py"], "port": 3220 },
+    { "name": "app-mit-abgleich", "runtimeExecutable": "env", "runtimeArgs": ["PUBLIC_ABGLEICH_URL=http://localhost:3220/", "npm", "start"], "port": 3210 },
     { "name": "pages", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "3211", "--bind", "127.0.0.1", "--directory", "dist-pages"], "port": 3211 }
   ]
 }

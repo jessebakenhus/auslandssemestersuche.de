@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        env:
+          PUBLIC_ABGLEICH_URL: ${{ vars.ABGLEICH_URL }} # leer = Kursvorschläge aus
       - name: Impressum ausgefüllt?
         run: |
           if grep -rl "AUSFÜLLEN" dist-pages; then

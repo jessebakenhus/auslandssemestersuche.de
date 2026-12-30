@@ -199,6 +199,15 @@ test("Globus: jede Hochschule hat einen Ort, die Heimat steckt im Namen", async 
   assert.equal(heimatOrt("", orte.de), null);
 });
 
+test("Kursabgleich: Hochschulen heißen wie im Ranking, ohne Adresse bleibt er aus", async () => {
+  const lies = async (p) => JSON.parse(await readFile(new URL(p, import.meta.url), "utf8"));
+  const namen = (await lies("./public/unis.json")).map((u) => u.name);
+  for (const uni of Object.keys(await lies("./matching/hochschulen.json"))) assert.ok(namen.includes(uni), uni);
+  if (process.env.PUBLIC_ABGLEICH_URL) return;
+  assert.doesNotMatch(await readFile(new URL("./dist-pages/index.html", import.meta.url), "utf8"), /connect-src/);
+  assert.doesNotMatch(await readFile(new URL("./dist-pages/datenschutz/index.html", import.meta.url), "utf8"), /Kursvorschläge/);
+});
+
 test("Modul-Fit zählt nur Module mit Kurs", () => {
   const module = [{ name: "Mathe", ects: 5 }, { name: "Web", ects: 7.5 }, { name: "Ohne ECTS" }];
   assert.deepEqual(modulFit(module), { module: 3, gefunden: 0, noetig: 12.5, abgedeckt: 0 });

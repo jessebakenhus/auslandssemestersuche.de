@@ -75,6 +75,9 @@ section > .haupt { margin-top: 40px; }
 #module-bereich p { margin: 0 0 12px; }
 #module-bereich .neben { margin-top: 8px; font-size: 14px; }
 .kurs { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; margin-top: 8px; }
+.vorschlagen { margin-top: 12px; }
+.vorschlaege { list-style: none; padding: 0; }
+.zuordnung .vorschlaege li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
 #v-stand { font-size: 20px; font-weight: 700; }
 #modulform label:first-child { flex: 1 1 280px; }
 #modulform label:nth-child(2) { width: 96px; }

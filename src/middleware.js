@@ -1,3 +1,5 @@
+import { CSP } from "./lib/abgleich.js";
+
 // Nur lokale Aufrufe: sonst könnten fremde Webseiten auf Kosten des Schlüssels anfragen.
 export async function onRequest({ request, isPrerendered }, next) {
   if (isPrerendered) return next(); // beim statischen Bauen gibt es keinen Aufrufer
@@ -7,6 +9,6 @@ export async function onRequest({ request, isPrerendered }, next) {
   const res = fremd ? Response.json({ fehler: "Zugriff nicht erlaubt." }, { status: 403 }) : await next();
   res.headers.set("x-content-type-options", "nosniff");
   // Beim Entwickeln bettet Vite Stile ein, die CSP würde sie blockieren.
-  if (!import.meta.env.DEV) res.headers.set("content-security-policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'");
+  if (!import.meta.env.DEV) res.headers.set("content-security-policy", `${CSP}; frame-ancestors 'none'`);
   return res;
 }

@@ -1,3 +1,5 @@
+import hochschulen from "../../matching/hochschulen.json";
+import { ABGLEICH_URL } from "../lib/abgleich.js";
 import { leseModule, modulFit } from "../lib/modulhandbuch.js";
 import { KRITERIEN, ranking, startGewichte, zusammenfuehren, istHsd, balken, unterschied, sprachnote, mitAnpassungen } from "../lib/ranking.js";
 
@@ -445,6 +447,31 @@ function kursFelder(m) {
   });
   return felder;
 }
+// Vorschläge aus dem Kursverzeichnis; übertragen wird nur auf Klick und nur dieses Modul.
+function kursVorschlaege(m, felder) {
+  const knopf = el("button", { type: "button", textContent: "Kurse vorschlagen", ariaLabel: `Kurse vorschlagen für ${m.name}` });
+  const status = el("p", { className: "status", role: "status" });
+  const liste = el("ul", { className: "vorschlaege" });
+  const uni = vorschauUni.name;
+  knopf.addEventListener("click", () => mitStatus(knopf, status, "Vergleicht das Modul mit dem Kursverzeichnis …", async () => {
+    liste.replaceChildren();
+    const { kurse } = await api(ABGLEICH_URL, { uni, modul: { name: m.name, inhalt: m.inhalt } });
+    liste.replaceChildren(...kurse.map((k) => {
+      const name = `${k.code} ${k.titel}`;
+      const nimm = el("button", { type: "button", textContent: "Übernehmen", ariaLabel: `${name} übernehmen` });
+      nimm.addEventListener("click", () => {
+        const feld = $("input", felder);
+        feld.value = name;
+        feld.dispatchEvent(new Event("input", { bubbles: true }));
+        feld.focus();
+      });
+      return el("li", {}, link(k.url, name), nimm);
+    }));
+    // Unter 0 hält das Modell "passt nicht" für wahrscheinlicher.
+    return (kurse.some((k) => k.punkte > 0) ? "Automatisch gefunden, der ähnlichste Kurs zuerst." : "Wahrscheinlich passt hier kein Kurs. Am ähnlichsten sind diese.") + " Prüfe Inhalt, Niveau und ECTS selbst.";
+  }));
+  return el("div", { className: "vorschlagen" }, knopf, status, liste);
+}
 function zeigeVorschau() {
   const gewaehlt = gewaehlteModule();
   const ergebnis = state.agreements[vorschauUni.name];
@@ -452,12 +479,14 @@ function zeigeVorschau() {
   $("#v-ki-aus").hidden = ki || !gewaehlt.length;
   if (!gewaehlt.length) return $("#v-inhalt").replaceChildren(el("p", { textContent: "Trag oben mindestens ein Modul ein und hake es an." }));
   const zeilen = gewaehlt.map((m) => {
+    const felder = kursFelder(m);
     const treffer = ergebnis?.zuordnungen.filter((z) => z.modul === m.name && z.kurs) ?? [];
     return el("li", {},
       el("strong", { textContent: m.name + (m.ects ? ` (${m.ects} ECTS)` : "") }),
       ...treffer.map((z) => el("p", {}, `Vorschlag der KI: ${z.kurs}${z.ects ? ` (${z.ects} ECTS) ` : " "}`, link(z.url, "Quelle"), z.begruendung && el("small", { textContent: z.begruendung }))),
       ergebnis && !treffer.length && el("p", { className: "neben", textContent: "Die KI hat keinen passenden Kurs gefunden." }),
-      kursFelder(m));
+      felder,
+      ABGLEICH_URL && hochschulen[vorschauUni.name] && kursVorschlaege(m, felder));
   });
   $("#v-inhalt").replaceChildren(
     el("p", { id: "v-stand", role: "status" }),

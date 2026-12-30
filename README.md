@@ -42,6 +42,7 @@ Ohne Schlüssel funktionieren Fragen, Modulhandbuch, Ranking und Tabelle. Mit Sc
 | `src/lib/ranking.js` | Kosten und Ranking |
 | `src/styles/global.css` | Gestaltung |
 | `public/unis.json` | Ausgangsdaten |
+| `matching/` | Kursvorschläge mit offenen Modellen (Python), siehe [matching/README.md](matching/README.md) |
 
 ## Vor einer Veröffentlichung
 
