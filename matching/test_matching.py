@@ -62,3 +62,11 @@ def test_fokus():
     assert (status, daten, len(dienst.text)) == (200, {"ziele": ["kosten"]}, 1000)
     for falsch in ({}, {"text": " "}, {"text": ["x"]}, "null"):
         assert rufe(falsch, pfad="/fokus")[0] == 400, falsch
+
+
+def test_dateien_passen_zusammen():
+    """Das Einrichtungsskript prüft dieselbe Modelldatei, die der Dienst lädt."""
+    from abgleich import EMBEDDING, ORDNER, RERANKER, RERANKER_DATEI
+
+    skript = (ORDNER / "einrichten.sh").read_text()
+    assert f"modelle/{RERANKER}/{RERANKER_DATEI}" in skript and f"modelle/{EMBEDDING}/" in skript
