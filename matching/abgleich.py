@@ -13,11 +13,13 @@ from sentence_transformers import SentenceTransformer
 ORDNER = Path(__file__).parent
 MODELLE = ORDNER / "modelle"
 VEKTOREN = ORDNER / "daten/vektoren.npz"
+ZIELE = json.loads((ORDNER / "fokus.json").read_text())["ziele"]
 EMBEDDING = "intfloat/multilingual-e5-small"
 # 8-Bit-Fassung von Qwen/Qwen3-Reranker-0.6B: gleiche Treffer, aber 0,6 statt 2,4 GB (neue AWS-Konten erlauben nur 3 GB).
 RERANKER = "ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF"
 RERANKER_DATEI = "qwen3-reranker-0.6b-q8_0.gguf"
 AUFGABE = "Given a German university module, retrieve foreign university courses that teach the same content"
+AUFGABE_FOKUS = "Decide whether the German statement of a student clearly expresses the wish or situation described in the document"
 
 
 def modul_text(modul):
@@ -51,8 +53,8 @@ class Reranker:
         # Fremde Texte ohne Steuerzeichen, damit ein Modultext die Vorlage nicht verändern kann.
         return self.llm.tokenize(text.encode(), add_bos=False, special=steuerzeichen)
 
-    def punkte(self, frage, texte):
-        anfang = self._tokens(self.ANFANG + AUFGABE + "\n<Query>: ", True) + self._tokens(frage)[:400] + self._tokens("\n<Document>:")
+    def punkte(self, frage, texte, aufgabe=AUFGABE):
+        anfang = self._tokens(self.ANFANG + aufgabe + "\n<Query>: ", True) + self._tokens(frage)[:400] + self._tokens("\n<Document>:")
         ende = self._tokens(self.ENDE, True)
         self.llm.reset()
         self.llm.eval(anfang)
@@ -85,6 +87,11 @@ class Abgleich:
         reihenfolge = np.argsort(-punkte)[:k]
         # Über 0 heißt: Das Modell hält "passt" für wahrscheinlicher als "passt nicht".
         return [{**kurse[i], "punkte": round(float(punkte[i]), 2)} for i in reihenfolge]
+
+    def ziele(self, text):
+        """Welche Ziele aus fokus.json der Freitext nennt. Die Schwellen stammen aus auswerten_fokus.py."""
+        punkte = self.reranker.punkte(text, [z["text"] for z in ZIELE.values()], AUFGABE_FOKUS)
+        return [name for (name, ziel), p in zip(ZIELE.items(), punkte) if p > ziel["schwelle"]]
 
 
 def main():

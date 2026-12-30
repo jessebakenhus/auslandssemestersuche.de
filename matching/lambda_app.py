@@ -1,4 +1,8 @@
-"""AWS Lambda hinter einer Function URL. `python lambda_app.py` startet dasselbe lokal auf Port 3220."""
+"""AWS Lambda hinter einer Function URL. `python lambda_app.py` startet dasselbe lokal auf Port 3220.
+
+POST /       {"uni", "modul": {"name", "inhalt"}} -> passende Kurse
+POST /fokus  {"text"} -> Ziele, die der Freitext nennt
+"""
 import base64
 import json
 from functools import cache
@@ -26,6 +30,11 @@ def handler(event, context=None, lade=abgleich):
         if len(roh) > MAX_BYTES:
             return antwort(413, {"fehler": "Die Anfrage ist zu groß."})
         body = json.loads(roh)
+        if event.get("rawPath") == "/fokus":
+            text = body["text"]
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError
+            return antwort(200, {"ziele": lade().ziele(text[:1000])})
         uni, name, inhalt = body["uni"], body["modul"]["name"], body["modul"].get("inhalt") or ""
         if not all(isinstance(t, str) for t in (uni, name, inhalt)) or not name.strip():
             raise ValueError
@@ -34,7 +43,7 @@ def handler(event, context=None, lade=abgleich):
     dienst = lade()
     if uni not in dienst.kurse:
         return antwort(404, {"fehler": "Für diese Hochschule gibt es noch keine Kursdaten."})
-    # Modultexte werden nicht protokolliert.
+    # Modultexte und Freitexte werden nicht protokolliert.
     kurse = dienst.vorschlaege(uni, {"name": name[:200], "inhalt": inhalt[:300]})
     return antwort(200, {"kurse": [{k: kurs[k] for k in ("code", "titel", "url", "punkte")} for kurs in kurse]})
 
@@ -62,7 +71,7 @@ if __name__ == "__main__":
 
         def do_POST(self):
             body = self.rfile.read(min(int(self.headers.get("content-length", 0)), MAX_BYTES + 1)).decode("utf-8", "replace")
-            r = handler({"requestContext": {"http": {"method": "POST"}}, "body": body})
+            r = handler({"requestContext": {"http": {"method": "POST"}}, "rawPath": self.path, "body": body})
             self.sende(r["statusCode"], r["body"].encode())
 
     abgleich()

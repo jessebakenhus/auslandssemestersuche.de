@@ -6,4 +6,5 @@
 !daten/vektoren.npz
 !abgleich.py
 !lambda_app.py
+!fokus.json
 **/.cache

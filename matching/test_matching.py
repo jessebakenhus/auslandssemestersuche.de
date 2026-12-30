@@ -30,14 +30,18 @@ def test_lies_kurse_drei_schreibweisen():
 class Attrappe:
     kurse = {"UC Davis": []}
 
+    def ziele(self, text):
+        self.text = text
+        return ["kosten"]
+
     def vorschlaege(self, uni, modul):
         self.modul = modul
         return [{"code": "ECS 1", "titel": "T", "text": "lang", "url": "u", "punkte": 1.5}]
 
 
-def rufe(body, methode="POST"):
+def rufe(body, methode="POST", pfad="/"):
     dienst = Attrappe()
-    r = handler({"requestContext": {"http": {"method": methode}}, "body": body if isinstance(body, str) else json.dumps(body)}, lade=lambda: dienst)
+    r = handler({"requestContext": {"http": {"method": methode}}, "rawPath": pfad, "body": body if isinstance(body, str) else json.dumps(body)}, lade=lambda: dienst)
     return r["statusCode"], json.loads(r["body"]), dienst
 
 
@@ -51,3 +55,10 @@ def test_handler():
     assert rufe("x" * 10_001)[0] == 413
     for falsch in ("kein json", "[]", "null", {}, {"uni": "UC Davis", "modul": "x"}, {"uni": ["x"], "modul": {"name": "x"}}, {"uni": "UC Davis", "modul": {"name": " "}}):
         assert rufe(falsch)[0] == 400, falsch
+
+
+def test_fokus():
+    status, daten, dienst = rufe({"text": "günstig " * 200}, pfad="/fokus")
+    assert (status, daten, len(dienst.text)) == (200, {"ziele": ["kosten"]}, 1000)
+    for falsch in ({}, {"text": " "}, {"text": ["x"]}, "null"):
+        assert rufe(falsch, pfad="/fokus")[0] == 400, falsch

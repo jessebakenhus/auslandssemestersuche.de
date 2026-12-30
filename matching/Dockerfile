@@ -7,6 +7,6 @@ RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/pakete.txt
  && uv pip install --system --no-cache --torch-backend cpu --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu --only-binary llama-cpp-python -r /tmp/pakete.txt
 COPY modelle/ modelle/
 COPY daten/kurse.json daten/vektoren.npz daten/
-COPY abgleich.py lambda_app.py ./
+COPY abgleich.py lambda_app.py fokus.json ./
 ENV HF_HUB_OFFLINE=1 HF_HOME=/tmp/hf
 CMD ["lambda_app.handler"]
