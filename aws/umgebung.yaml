@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Eine Umgebung (test oder prod) des Abgleich-Dienstes; test bringt zusaetzlich eine Testseite mit. Ausgeliefert von matching/einrichten.sh."
+
+Parameters:
+  Umgebung:
+    Type: String
+    AllowedValues: [test, prod]
+  Image:
+    Type: String
+    Description: Mit Digest, damit prod genau das in test gepruefte Image bekommt
+    AllowedPattern: ".+@sha256:[0-9a-f]{64}"
+  Speicher:
+    Type: Number
+    Description: MB. 3008 ist der Hoechstwert neuer Konten; mehr Speicher heisst auch mehr Rechenleistung.
+    Default: 3008
+  Parallel:
+    Type: Number
+    Description: Hoechstens so viele Aufrufe gleichzeitig, als Kostenschutz. 0 = nur die Grenze des Kontos (neue Konten erlauben keine eigene).
+    Default: 2
+
+Conditions:
+  IstTest: !Equals [!Ref Umgebung, test]
+  Begrenzt: !Not [!Equals [!Ref Parallel, 0]]
+
+Resources:
+  Protokoll:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/kursabgleich-${Umgebung}
+      RetentionInDays: 14
+
+  Dienst:
+    Type: AWS::Lambda::Function
+    DependsOn: Protokoll
+    Properties:
+      FunctionName: !Sub kursabgleich-${Umgebung}
+      PackageType: Image
+      Code: { ImageUri: !Ref Image }
+      Architectures: [arm64]
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/kursabgleich-ausfuehrung
+      MemorySize: !Ref Speicher
+      Timeout: 120 # Der erste Aufruf nach einer Pause lädt erst die Modelle.
+      ReservedConcurrentExecutions: !If [Begrenzt, !Ref Parallel, !Ref AWS::NoValue]
+
+  Adresse:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref Dienst
+      AuthType: NONE
+      Cors:
+        AllowOrigins: !If
+          - IstTest
+          - [!Sub "https://${Verteilung.DomainName}", http://localhost:3210]
+          - [https://auslandssemestersuche.de]
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  # Eine öffentliche Adresse braucht beide Erlaubnisse.
+  DarfAdresse:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Dienst
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+  DarfAufruf:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Dienst
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  Fehler:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kursabgleich-${Umgebung}-fehler
+      AlarmDescription: Der Dienst stuerzt ab oder laeuft in die Zeitgrenze.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Dienst }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:kursabgleich-warnung"]
+  Andrang:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kursabgleich-${Umgebung}-andrang
+      AlarmDescription: Ungewoehnlich viele Aufrufe, vielleicht Missbrauch.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref Dienst }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 500
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:kursabgleich-warnung"]
+
+  # Testseite: privater S3-Speicher, erreichbar nur über CloudFront, für Suchmaschinen gesperrt.
+  Ablage:
+    Type: AWS::S3::Bucket
+    Condition: IstTest
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub kursabgleich-testseite-${AWS::AccountId}
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+  AblageRechte:
+    Type: AWS::S3::BucketPolicy
+    Condition: IstTest
+    Properties:
+      Bucket: !Ref Ablage
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${Ablage.Arn}/*
+            Condition: { StringEquals: { "AWS:SourceArn": !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Verteilung}" } }
+  Zugriff:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: IstTest
+    Properties:
+      OriginAccessControlConfig: { Name: kursabgleich-testseite, OriginAccessControlOriginType: s3, SigningBehavior: always, SigningProtocol: sigv4 }
+  Startdatei:
+    Type: AWS::CloudFront::Function
+    Condition: IstTest
+    Properties:
+      Name: kursabgleich-startdatei
+      AutoPublish: true
+      FunctionConfig: { Comment: "/methodik/ -> /methodik/index.html wie bei GitHub Pages", Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          var anfrage = event.request;
+          if (anfrage.uri.endsWith("/")) anfrage.uri += "index.html";
+          return anfrage;
+        }
+  Kopfzeilen:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Condition: IstTest
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: kursabgleich-testseite
+        CustomHeadersConfig: { Items: [{ Header: X-Robots-Tag, Value: noindex, Override: true }] }
+        SecurityHeadersConfig:
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+  Verteilung:
+    Type: AWS::CloudFront::Distribution
+    Condition: IstTest
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Testseite auslandssemestersuche.de
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: ablage
+            DomainName: !GetAtt Ablage.RegionalDomainName
+            OriginAccessControlId: !Ref Zugriff
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: ablage
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # von AWS: CachingOptimized
+          ResponseHeadersPolicyId: !Ref Kopfzeilen
+          FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt Startdatei.FunctionARN }]
+
+Outputs:
+  Adresse: { Value: !GetAtt Adresse.FunctionUrl }
+  Image: { Value: !Ref Image }
+  Seite: { Condition: IstTest, Value: !Sub "https://${Verteilung.DomainName}/" }
+  Ablage: { Condition: IstTest, Value: !Ref Ablage }
+  Verteilung: { Condition: IstTest, Value: !Ref Verteilung }
