@@ -19,6 +19,30 @@ Kursdaten: UC Davis, San Francisco State University, University of Wisconsin–M
 
 **Grenzen:** Die Musterlösung in `gold.json` ist vorläufig, von Claude nur nach Kurstiteln zugeordnet, und muss von Hand geprüft werden. 32 Fälle sind wenig, alle Module stammen von einer Hochschule. Die Stichwortsuche vergleicht deutsche mit englischen Texten ohne Übersetzung. Mehr als 78 % sind mit dieser Vorauswahl nicht drin, weil der richtige Kurs sonst nicht unter den 10 ist.
 
+## Ziele aus dem Freitext
+
+Derselbe Reranker liest unter `POST /fokus`, was jemandem wichtig ist: Er bewertet den Text gegen je einen Satz für sieben Ziele (`fokus.json`). Dafür ist kein weiteres Modell nötig, ein Text dauert auf dem Apple M5 Pro etwa 0,4 s.
+
+48 Texte, Schwellen je Text nur an den anderen 47 gelernt:
+
+| Aufgabe | Verfahren | Genauigkeit | Vollständigkeit | F1 |
+|---|---|---|---|---|
+| Ziele | Stichwörter | 0,89 | 0,47 | 0,62 |
+| Ziele | Reranker | 0,76 | 0,73 | 0,74 |
+| Ziele | beides zusammen | 0,73 | 0,78 | 0,75 |
+| Bereiche | Stichwörter | 0,94 | 0,76 | 0,84 |
+| Bereiche | Reranker | 0,30 | 0,48 | 0,37 |
+| Bereiche | beides zusammen | 0,42 | 0,81 | 0,56 |
+
+Deshalb erkennt die App **Fachbereiche nur mit Stichwörtern** im Browser und **Ziele mit beidem zusammen**. Der Reranker versteht „nach dem Studium bei Google arbeiten“, übersieht aber „in die Beratung“. Stichwörter sind umgekehrt blind für Verneinungen: „Das Wetter ist mir egal“ setzt den Standort. Die Häkchen bleiben deshalb sichtbar und änderbar.
+
+**Grenzen:** Die 48 Texte in `gold_fokus.json` hat Claude geschrieben und zugeordnet, sie müssen von Hand geprüft werden. Echte Texte können anders aussehen.
+
+```bash
+uv run python auswerten_fokus.py              # Tabelle oben, etwa 1 Minute
+uv run python auswerten_fokus.py --schwellen  # schreibt neue Schwellen nach fokus.json
+```
+
 ## Lokal ausführen
 
 Im Ordner `matching/`:

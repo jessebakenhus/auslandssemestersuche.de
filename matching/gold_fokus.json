@@ -1,0 +1,382 @@
+{
+ "hinweis": "Vorläufig, von Claude geschrieben und zugeordnet. Bitte von Hand prüfen.",
+ "faelle": [
+  {
+   "text": "Ich will möglichst wenig bezahlen, mein Budget ist knapp.",
+   "ziele": [
+    "kosten"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Meine Eltern können mir nicht viel dazugeben und BAföG bekomme ich auch nicht.",
+   "ziele": [
+    "kosten"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Kosten sind mir egal, Hauptsache eine Uni mit großem Namen.",
+   "ziele": [
+    "renommee"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich möchte später in der KI-Forschung promovieren.",
+   "ziele": [
+    "staerke"
+   ],
+   "bereiche": [
+    "informatik"
+   ]
+  },
+  {
+   "text": "Nach dem Studium will ich zu einem großen Tech-Konzern, am liebsten ins Silicon Valley.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "informatik"
+   ]
+  },
+  {
+   "text": "Hauptsache Strand und gutes Wetter!",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich habe keinen TOEFL und keine Lust, einen zu machen.",
+   "ziele": [
+    "sprache"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Mir ist wichtig, dass mir zu Hause alles angerechnet wird und ich kein Semester verliere.",
+   "ziele": [
+    "fach"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich studiere Marketing und will Kontakte zu Agenturen knüpfen.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "wirtschaft"
+   ]
+  },
+  {
+   "text": "Eine Uni, die jeder kennt, das macht sich gut im Lebenslauf.",
+   "ziele": [
+    "renommee",
+    "karriere"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Surfen, feiern, neue Leute kennenlernen, die Uni ist eher Nebensache.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich will in die Unternehmensberatung und brauche einen starken Namen auf dem Zeugnis.",
+   "ziele": [
+    "karriere",
+    "renommee"
+   ],
+   "bereiche": [
+    "wirtschaft"
+   ]
+  },
+  {
+   "text": "Es darf nicht mehr als 6000 Euro kosten und soll in Bio richtig gut sein.",
+   "ziele": [
+    "kosten",
+    "staerke"
+   ],
+   "bereiche": [
+    "umwelt"
+   ]
+  },
+  {
+   "text": "Mein Englisch ist eher mittelmäßig, ich habe Angst vor Sprachtests.",
+   "ziele": [
+    "sprache"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Großstadt mit viel Kultur, gern auch Museen und Konzerte.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich möchte Journalistin werden und bei einer Redaktion reinschnuppern.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "medien"
+   ]
+  },
+  {
+   "text": "Die Kurse müssen zu meinem Maschinenbau-Studium passen.",
+   "ziele": [
+    "fach"
+   ],
+   "bereiche": [
+    "ingenieur"
+   ]
+  },
+  {
+   "text": "Ich bin auf ein Stipendium angewiesen.",
+   "ziele": [
+    "kosten"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich plane danach einen Master an einer Eliteuni und will mich fachlich beweisen.",
+   "ziele": [
+    "renommee",
+    "staerke"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Am liebsten in die Berge, ich wandere gern.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich will Lehrer werden und sehen, wie Schule woanders funktioniert.",
+   "ziele": [],
+   "bereiche": [
+    "bildung"
+   ]
+  },
+  {
+   "text": "Game Design ist mein Ding, ich will bei einem Studio landen.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "kunst"
+   ]
+  },
+  {
+   "text": "Rankings interessieren mich nicht, ich will einfach günstig weg.",
+   "ziele": [
+    "kosten"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Es soll ein gutes Labor geben, ich schreibe dort vielleicht meine Bachelorarbeit in Chemie.",
+   "ziele": [
+    "staerke"
+   ],
+   "bereiche": [
+    "natur"
+   ]
+  },
+  {
+   "text": "Ich möchte in einem Krankenhaus im Ausland Erfahrung sammeln.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "medizin"
+   ]
+  },
+  {
+   "text": "Ich brauche 30 ECTS, sonst verlängert sich mein Studium.",
+   "ziele": [
+    "fach"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ohne Studiengebühren wäre super, und bitte ohne IELTS.",
+   "ziele": [
+    "kosten",
+    "sprache"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Internationales Recht, später vielleicht bei der UN.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "recht"
+   ]
+  },
+  {
+   "text": "Ich will was von der Welt sehen und an den Wochenenden rumreisen.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Eine der besten Unis für Psychologie, egal wo.",
+   "ziele": [
+    "staerke"
+   ],
+   "bereiche": [
+    "psychologie"
+   ]
+  },
+  {
+   "text": "Ich will gründen und suche ein Umfeld mit vielen Startups.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "wirtschaft"
+   ]
+  },
+  {
+   "text": "Ich spreche schon fließend Englisch, der Test ist kein Problem.",
+   "ziele": [],
+   "bereiche": []
+  },
+  {
+   "text": "Mein Traum ist eine Uni wie Berkeley oder Melbourne.",
+   "ziele": [
+    "renommee"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Es soll warm sein, billig und nicht so weit weg.",
+   "ziele": [
+    "standort",
+    "kosten"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich will im Hotelmanagement Fuß fassen.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "tourismus"
+   ]
+  },
+  {
+   "text": "Politik und internationale Beziehungen, mit Blick auf eine Stelle in Brüssel.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "gesellschaft"
+   ]
+  },
+  {
+   "text": "Hauptsache, die Veranstaltungen decken meine Pflichtfächer ab.",
+   "ziele": [
+    "fach"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich möchte eine gute Zeit haben und trotzdem was für die Karriere tun.",
+   "ziele": [
+    "standort",
+    "karriere"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich will Datenbanken und Machine Learning vertiefen, die Uni soll darin stark sein.",
+   "ziele": [
+    "staerke"
+   ],
+   "bereiche": [
+    "informatik"
+   ]
+  },
+  {
+   "text": "Ich muss nebenbei nicht arbeiten, Geld spielt keine Rolle, ich will ans Meer.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Architektur in einer spannenden Stadt.",
+   "ziele": [
+    "standort"
+   ],
+   "bereiche": [
+    "kunst"
+   ]
+  },
+  {
+   "text": "Ich habe nur B1 in Englisch, geht das überhaupt?",
+   "ziele": [
+    "sprache"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Ich möchte Übersetzerin werden und die Literatur des Landes kennenlernen.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "sprachen"
+   ]
+  },
+  {
+   "text": "Ich will an einer Uni studieren, die weltweit einen Ruf hat, auch wenn es teurer wird.",
+   "ziele": [
+    "renommee"
+   ],
+   "bereiche": []
+  },
+  {
+   "text": "Forschung zu Klimawandel und Ozeanen, gern mit Exkursionen.",
+   "ziele": [
+    "staerke"
+   ],
+   "bereiche": [
+    "umwelt"
+   ]
+  },
+  {
+   "text": "Hauptsache weg.",
+   "ziele": [],
+   "bereiche": []
+  },
+  {
+   "text": "Ich weiß es noch nicht.",
+   "ziele": [],
+   "bereiche": []
+  },
+  {
+   "text": "Ich will Bauingenieurin werden und Projekte vor Ort sehen.",
+   "ziele": [
+    "karriere"
+   ],
+   "bereiche": [
+    "ingenieur"
+   ]
+  }
+ ]
+}
