@@ -21,7 +21,7 @@
 ## Format
 
 - Medium: Web-App (Astro), Desktop 1280 px und Handy 390 px
-- Ausgabe: die App selbst; `entwurf/` enthält die früheren Entwürfe (Fahrplan, Atlas, Globus)
+- Ausgabe: die App selbst; frühere Entwürfe (Fahrplan, Atlas, Globus) stehen in der Git-Historie bis `5e81284`
 - Schriften: nur auf dem Gerät vorhandene oder später selbst gehostete (die CSP erlaubt keine fremden Quellen)
 
 ## Zielgruppe
