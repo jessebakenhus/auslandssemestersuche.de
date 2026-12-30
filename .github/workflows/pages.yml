@@ -1,14 +1,37 @@
 # Veröffentlicht die Version ohne KI auf GitHub Pages. Startet nur von Hand, nie beim Pushen oder Mergen.
+# Ist AWS eingerichtet (aws/README.md), übernimmt sie vorher das Image aus der Testumgebung in die Produktion.
 name: Auf GitHub Pages veröffentlichen
 on: workflow_dispatch
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency: pages
 jobs:
-  veroeffentlichen:
+  dienst:
+    if: vars.AWS_KONTO
     runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.prod.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: eu-central-1
+          role-to-assume: arn:aws:iam::${{ vars.AWS_KONTO }}:role/kursabgleich-auslieferung-prod
+      - id: prod
+        run: matching/einrichten.sh prod
+
+  veroeffentlichen:
+    needs: dienst
+    if: ${{ !cancelled() && !failure() }} # auch ohne AWS, dann wird „dienst“ übersprungen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -21,7 +44,7 @@ jobs:
       - run: npm ci
       - run: npm test
         env:
-          PUBLIC_ABGLEICH_URL: ${{ vars.ABGLEICH_URL }} # leer = Kursvorschläge aus
+          PUBLIC_ABGLEICH_URL: ${{ needs.dienst.outputs.url }} # leer = Kursvorschläge aus, Ziele nur nach Stichwörtern
       - name: Impressum ausgefüllt?
         run: |
           if grep -rl "AUSFÜLLEN" dist-pages; then
