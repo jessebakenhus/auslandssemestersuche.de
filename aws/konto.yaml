@@ -1,0 +1,168 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::LanguageExtensions
+Description: "Einmal je AWS-Konto: Anmeldung von GitHub ohne Schluessel, Rollen, Image-Ablage, Kostenwarnung. Siehe aws/README.md."
+
+Parameters:
+  EMail:
+    Type: String
+    Description: Bekommt Budget-Warnungen und Alarme
+    AllowedPattern: "[^@ ]+@[^@ ]+"
+  BudgetUSD:
+    Type: Number
+    Default: 10
+  GitHub:
+    Type: String
+    Description: "Repos seit Juli 2026 melden sich mit unveraenderlichen Nummern. Anzeigen: gh api repos/OWNER/REPO/actions/oidc/customization/sub"
+    Default: repo:jessebakenhus@92591280/auslandssemestersuche.de@1476680152
+
+Mappings:
+  # Die Produktion darf nur aus der GitHub-Umgebung, die auch die Seite veröffentlicht (nur Branch main).
+  GitHubUmgebung:
+    test: { Name: test }
+    prod: { Name: github-pages }
+
+Resources:
+  Anmeldung:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  Images:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RepositoryName: kursabgleich
+      ImageScanningConfiguration: { ScanOnPush: true }
+      # Ein Image mit prod-Marke schützt Regel 1 auch vor Regel 2.
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules": [
+            {"rulePriority": 1, "selection": {"tagStatus": "tagged", "tagPrefixList": ["prod-"], "countType": "imageCountMoreThan", "countNumber": 2}, "action": {"type": "expire"}},
+            {"rulePriority": 2, "selection": {"tagStatus": "tagged", "tagPrefixList": ["test-"], "countType": "imageCountMoreThan", "countNumber": 2}, "action": {"type": "expire"}},
+            {"rulePriority": 3, "selection": {"tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 1}, "action": {"type": "expire"}}
+          ]}
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Condition:
+              ArnLike: { "aws:SourceArn": !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:kursabgleich-*" }
+
+  # Der Dienst selbst darf nur Protokolle schreiben.
+  Ausfuehrung:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: kursabgleich-ausfuehrung
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+
+  Fn::ForEach::Auslieferung:
+    - Umgebung
+    - [test, prod]
+    - Auslieferung${Umgebung}:
+        Type: AWS::IAM::Role
+        Properties:
+          RoleName: !Sub kursabgleich-auslieferung-${Umgebung}
+          AssumeRolePolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Principal: { Federated: !Ref Anmeldung }
+                Action: sts:AssumeRoleWithWebIdentity
+                Condition:
+                  StringEquals:
+                    token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                    token.actions.githubusercontent.com:sub: !Join [":", [!Ref GitHub, environment, !FindInMap [GitHubUmgebung, !Ref Umgebung, Name]]]
+          Policies:
+            - PolicyName: dienst
+              PolicyDocument:
+                Version: "2012-10-17"
+                Statement:
+                  - Effect: Allow
+                    Action:
+                      - cloudformation:CreateChangeSet
+                      - cloudformation:DeleteChangeSet
+                      - cloudformation:DescribeChangeSet
+                      - cloudformation:DescribeStackEvents
+                      - cloudformation:DescribeStacks
+                      - cloudformation:ExecuteChangeSet
+                    Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/kursabgleich-${Umgebung}/*"
+                  # Die Produktion liest, welches Image in der Testumgebung läuft.
+                  - Effect: Allow
+                    Action: cloudformation:DescribeStacks
+                    Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/kursabgleich-test/*"
+                  - Effect: Allow
+                    Action: lambda:*
+                    Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:kursabgleich-${Umgebung}"
+                  - Effect: Allow
+                    Action: iam:PassRole
+                    Resource: !GetAtt Ausfuehrung.Arn
+                    Condition: { StringEquals: { "iam:PassedToService": lambda.amazonaws.com } }
+                  - Effect: Allow
+                    Action: logs:*
+                    Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/kursabgleich-${Umgebung}*"
+                  - Effect: Allow
+                    Action: cloudwatch:*
+                    Resource: !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:kursabgleich-${Umgebung}-*"
+                  - Effect: Allow
+                    Action:
+                      - ecr:BatchCheckLayerAvailability
+                      - ecr:BatchGetImage
+                      - ecr:CompleteLayerUpload
+                      - ecr:DescribeImages
+                      - ecr:GetDownloadUrlForLayer
+                      - ecr:InitiateLayerUpload
+                      - ecr:PutImage
+                      - ecr:UploadLayerPart
+                    Resource: !GetAtt Images.Arn
+                  - Effect: Allow
+                    Action: [cloudwatch:DescribeAlarms, ecr:GetAuthorizationToken, lambda:GetAccountSettings, logs:DescribeLogGroups]
+                    Resource: "*"
+
+  # Nur die Testseite liegt auf AWS; die Produktivseite bleibt bei GitHub Pages.
+  Testseite:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref Auslieferungtest
+      PolicyName: testseite
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: s3:*
+            Resource:
+              - !Sub arn:aws:s3:::kursabgleich-testseite-${AWS::AccountId}
+              - !Sub arn:aws:s3:::kursabgleich-testseite-${AWS::AccountId}/*
+          - Effect: Allow
+            Action: cloudfront:*
+            Resource: "*"
+
+  Warnung:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: kursabgleich-warnung
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref EMail }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: kursabgleich
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref BudgetUSD, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref EMail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref EMail }]
