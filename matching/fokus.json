@@ -1,0 +1,185 @@
+{
+  "ziele": {
+    "kosten": {
+      "woerter": "kosten|geld|billig|günstig|budget|teuer|sparen|bezahlbar|gebühr|leisten können",
+      "text": "The student has little money or wants low costs, no tuition fees or a scholarship",
+      "schwelle": -2.16
+    },
+    "renommee": {
+      "woerter": "renomm|ranking|angesehen|berühmt|prestige|top[- ]uni|elite|bekannte uni|guter ruf|ivy",
+      "text": "The student wants a famous, prestigious or highly ranked university",
+      "schwelle": -1.82
+    },
+    "staerke": {
+      "woerter": "forschung|promotion|promovier|doktor|wissenschaftlich|fachlich|führend in|stark in",
+      "text": "The student wants a university that is excellent in research or in their own subject, for example for a master's degree or PhD",
+      "schwelle": -1.49
+    },
+    "karriere": {
+      "woerter": "karriere|job|beruf|arbeitgeber|firmen|unternehmen|praktikum|start-?up|lebenslauf|branche|consulting|beratung",
+      "text": "The student cares about career, jobs, internships, employers or contacts to companies",
+      "schwelle": -1.5
+    },
+    "sprache": {
+      "woerter": "toefl|ielts|sprachtest|sprachnachweis|zertifikat|englisch ist nicht|schlechtes englisch",
+      "text": "The student wants to avoid a language test, has no language certificate or worries about weak English",
+      "schwelle": -2.6
+    },
+    "standort": {
+      "woerter": "strand|meer|stadt|natur|wetter|sonne|berge|surfen|party|kultur|reisen|leben vor ort",
+      "text": "The student cares about the place: city life, beach, nature, weather, leisure or travel",
+      "schwelle": -2.58
+    },
+    "fach": {
+      "woerter": "anerkenn|anrechn|module|ects|passende kurse|learning agreement|regelstudienzeit",
+      "text": "The student wants courses that match their modules and are credited at home, without losing time",
+      "schwelle": -1.9
+    }
+  },
+  "bereiche": {
+    "informatik": {
+      "name": "Informatik und Daten",
+      "woerter": "informati[kc]|\\binfo\\b|software|daten(?!schutz)|data|\\bki\\b|\\bai\\b|künstliche intelligenz|artificial|machine learning|intelligente systeme|cyber|computer|robotik|programmier|\\bit\\b",
+      "text": "computer science, software engineering, data science, artificial intelligence",
+      "listen": [
+        "AS0210",
+        "AS0229",
+        "RUR Technik",
+        "Leiden Mathematics and computer science"
+      ]
+    },
+    "ingenieur": {
+      "name": "Ingenieurwesen und Technik",
+      "woerter": "ingenieur|engineering|maschinenbau|mechatronik|elektro|technik(?!recht)|technolog|bauwesen|fahrzeug|energie|luft- und raumfahrt|werkstoff|verfahrens|robotik",
+      "text": "engineering: mechanical, electrical, civil, energy or production technology",
+      "listen": [
+        "AS0201",
+        "AS0202",
+        "AS0211",
+        "RUR Technik",
+        "Leiden Physical sciences and engineering"
+      ]
+    },
+    "natur": {
+      "name": "Mathematik und Naturwissenschaften",
+      "woerter": "mathe|physik|physics|chemi|statistik|naturwiss|nano|astronom",
+      "text": "mathematics, physics, chemistry, statistics",
+      "listen": [
+        "AS0101",
+        "AS0102",
+        "AS0103",
+        "RUR Natur",
+        "Leiden Physical sciences and engineering"
+      ]
+    },
+    "umwelt": {
+      "name": "Biologie, Umwelt und Agrar",
+      "woerter": "biolog|biotech|biowiss|life science|umwelt|environment|nachhaltig|sustainab|ökolog|agrar|landwirt|forst|geo(?:graf|graph|log|wiss|ök)|meeres|klima|ernährung|lebensmittel|gartenbau",
+      "text": "biology, environmental science, sustainability, geography, agriculture",
+      "listen": [
+        "AS0301",
+        "AS0106",
+        "AS0216",
+        "AS0303",
+        "RUR Leben",
+        "Leiden Life and earth sciences"
+      ]
+    },
+    "medizin": {
+      "name": "Medizin und Gesundheit",
+      "woerter": "medizin(?!technik)|medicine|gesundheit|health|pflege|nursing|pharma|therap|hebamme|public health|sportwiss",
+      "text": "medicine, nursing, public health, pharmacy, therapy",
+      "listen": [
+        "AS0401",
+        "AS0402",
+        "AS0404",
+        "RUR Medizin",
+        "Leiden Biomedical and health sciences"
+      ]
+    },
+    "wirtschaft": {
+      "name": "Wirtschaft und Management",
+      "woerter": "wirtschaft|\\bbwl\\b|\\bvwl\\b|betriebs|business|management|marketing|finan|econom|ökonom|logistik|handel|rechnungswesen|controlling|entrepreneur|unternehm|steuer(?!ung)",
+      "text": "business administration, economics, finance, marketing, management",
+      "listen": [
+        "AS0509",
+        "AS0501",
+        "AS0510",
+        "AS0511",
+        "RUR Sozial"
+      ]
+    },
+    "recht": {
+      "name": "Recht",
+      "woerter": "\\bjura\\b|recht(?!s?extrem|schreib)|\\blaw\\b|legal",
+      "text": "law and legal studies",
+      "listen": [
+        "AS0503",
+        "RUR Sozial"
+      ]
+    },
+    "gesellschaft": {
+      "name": "Politik und Gesellschaft",
+      "woerter": "politi|sozial(?!vers)|soziolog|sociolog|gesellschaft|international(?:e|al) (?:beziehungen|relations)|verwaltung|public (?:administration|policy)|ethnolog|friedens|entwicklungs(?:politik|zusammen)",
+      "text": "political science, sociology, social work, international relations, public administration",
+      "listen": [
+        "AS0504",
+        "AS0505",
+        "AS0512",
+        "RUR Sozial",
+        "Leiden Social sciences and humanities"
+      ]
+    },
+    "psychologie": {
+      "name": "Psychologie",
+      "woerter": "psycholog|kognition|cognitive",
+      "text": "psychology and cognitive science",
+      "listen": [
+        "AS0508",
+        "Leiden Social sciences and humanities"
+      ]
+    },
+    "bildung": {
+      "name": "Bildung und Lehramt",
+      "woerter": "lehramt|pädagog|erziehung|bildungs|education|teaching",
+      "text": "education, teacher training, pedagogy",
+      "listen": [
+        "AS0506",
+        "Leiden Social sciences and humanities"
+      ]
+    },
+    "medien": {
+      "name": "Medien und Kommunikation",
+      "woerter": "medien|media|journalis|kommunikation|communication|publizistik|film|\\bpr\\b|public relations|\\bton\\b",
+      "text": "media, communication, journalism, film",
+      "listen": [
+        "AS0507",
+        "RUR Geist"
+      ]
+    },
+    "sprachen": {
+      "name": "Sprachen und Geisteswissenschaften",
+      "woerter": "anglist|english studies|amerikanist|german[io]st|romanist|slavist|sinolog|japanolog|linguist|sprachwiss|literatur|übersetz|dolmetsch|philosoph|geschicht|history|kulturwiss|theolog|archäolog|geisteswiss|philolog",
+      "text": "languages, linguistics, literature, history, philosophy, cultural studies",
+      "listen": [
+        "RUR Geist",
+        "Leiden Social sciences and humanities"
+      ]
+    },
+    "kunst": {
+      "name": "Kunst, Design und Architektur",
+      "woerter": "\\bkunst|\\bart\\b|\\barts\\b|design|architekt|musik|theater|schauspiel|\\bmode\\b|fotograf",
+      "text": "art, design, architecture, music, theatre",
+      "listen": []
+    },
+    "tourismus": {
+      "name": "Tourismus und Hotellerie",
+      "woerter": "touris|hotel|hospitality|\\bevent",
+      "text": "tourism, hospitality and event management",
+      "listen": [
+        "AS0513",
+        "RUR Sozial"
+      ]
+    }
+  }
+}
