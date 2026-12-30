@@ -6,6 +6,7 @@ dependencies = [
     "llama-cpp-python>=0.3.38",
     "scikit-learn>=1.10.0",
     "sentence-transformers>=6.3.0",
+    "torch>=2.16.0",
 ]
 
 [dependency-groups]
@@ -19,5 +20,12 @@ name = "llama-cpp"
 url = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
 explicit = true
 
+# Unter Linux die CPU-Fassung, sonst kommen mehrere GB CUDA mit.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
 llama-cpp-python = { index = "llama-cpp" }
