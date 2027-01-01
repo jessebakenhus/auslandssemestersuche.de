@@ -36,13 +36,17 @@ test("Gewichte ändern die Reihenfolge, nur HSD sieht HSD-Partner", () => {
   assert.equal(gemischt.find((u) => u.name === "University of Melbourne").fach, 90);
 });
 
-test("Fokus: Auswahl vor Freitext vor Studiengang", () => {
+test("Fokus: Auswahl vor Freitext vor Studiengang", async () => {
   assert.deepEqual(bereicheVon({ studiengang: "Wirtschaftsinformatik" }).sort(), ["informatik", "wirtschaft"]);
   assert.deepEqual(bereicheVon({ studiengang: "Informatik", wunsch: "Ich möchte eher in die Medizin." }), ["medizin"]);
   assert.deepEqual(bereicheVon({ studiengang: "Informatik", wunsch: "Hauptsache günstig." }), ["informatik"]);
   assert.deepEqual(bereicheVon({ fokus: "recht", studiengang: "Informatik", wunsch: "Medizin" }), ["recht"]);
   for (const profil of [{}, { fokus: "gibt es nicht" }, { studiengang: "Künstliche Intelligenz" }]) assert.ok(!bereicheVon(profil).includes("kunst"));
   assert.deepEqual(erkenneZiele("Es soll günstig sein und der Karriere helfen.").sort(), ["karriere", "kosten"]);
+  // Der Beispielsatz im Formular muss auch ohne den Dienst funktionieren.
+  const [, beispiel] = (await readFile(new URL("./src/components/Ranking.astro", import.meta.url), "utf8")).match(/name="wunsch"[^>]*placeholder="([^"]+)"/);
+  assert.deepEqual(erkenneZiele(beispiel).sort(), ["karriere", "kosten"]);
+  assert.deepEqual(erkenneZiele("Ich mag Zahlen und Statistik."), []);
 });
 
 test("Fach und Karriereziel ändern das Ranking", async () => {

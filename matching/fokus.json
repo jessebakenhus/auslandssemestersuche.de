@@ -1,7 +1,7 @@
 {
   "ziele": {
     "kosten": {
-      "woerter": "kosten|geld|billig|günstig|budget|teuer|sparen|bezahlbar|gebühr|leisten können",
+      "woerter": "kosten|geld|billig|günstig|budget|teuer|sparen|bezahlbar|gebühr|leisten können|(wenig|viel)\\w* (be)?zahlen|ausgeben",
       "text": "The student has little money or wants low costs, no tuition fees or a scholarship",
       "schwelle": -2.16
     },
