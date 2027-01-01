@@ -24,17 +24,10 @@ jobs:
       - id: prod
         run: matching/einrichten.sh prod
 
-  veroeffentlichen:
+  bauen:
     needs: dienst
     if: ${{ !cancelled() && !failure() }} # auch ohne AWS, dann wird „dienst“ übersprungen
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,5 +47,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist-pages
+
+  # Eigener Job: Direkt nach dem Hochladen findet deploy-pages das Paket manchmal nicht (actions/deploy-pages#451).
+  veroeffentlichen:
+    needs: bauen
+    if: ${{ !cancelled() && !failure() }} # sonst überspringt GitHub ihn zusammen mit „dienst“
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
